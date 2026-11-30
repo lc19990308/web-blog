@@ -14,6 +14,7 @@
       <nav class="main-nav" id="main-nav" aria-label="主导航">
         <a href="<%= url_for('/') %>"<% if (is_home()) { %> aria-current="page"<% } %>>笔记</a>
         <a href="<%= url_for('categories/') %>">专题</a>
+        <a href="<%= url_for('knowledge-base/') %>">系列</a>
         <a href="<%= url_for('about/') %>">关于</a>
         <a href="<%= url_for('archives/') %>">归档</a>
       </nav>

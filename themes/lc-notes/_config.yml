@@ -26,7 +26,7 @@ topics:
     eyebrow: BUILD / ARCHITECTURE
     title: 工程与架构
     description: 构建、测试、发布、监控、Node 与架构决策，服务于稳定的交付过程。
-    categories: [工程化, 架构, Node.js, 测试, Git, git, 调试, 监控]
+    categories: [工程化, 架构, Node.js, 测试, Git, git, 调试, 监控, 知识库]
   - id: platform
     number: '04'
     eyebrow: BROWSER / PERFORMANCE
