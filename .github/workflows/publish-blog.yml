@@ -1,0 +1,61 @@
+name: Publish Blog
+
+on:
+  push:
+    branches: [source]
+    paths:
+      - 'source/_posts/**'
+      - 'source/images/**'
+      - 'source/knowledge-base/**'
+      - 'themes/**'
+      - '_config.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/publish-blog.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-blog-publish
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out blog source
+        uses: actions/checkout@v4
+        with:
+          ref: source
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Hexo site
+        run: npm run build
+
+      - name: Publish static site to master
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PAGES_DIR="$RUNNER_TEMP/web-blog-pages"
+          git clone --depth 1 --branch master "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$PAGES_DIR"
+          rsync -a --delete --exclude '.git' public/ "$PAGES_DIR/"
+          git -C "$PAGES_DIR" config user.name "github-actions[bot]"
+          git -C "$PAGES_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$PAGES_DIR" add --all
+          if git -C "$PAGES_DIR" diff --cached --quiet; then
+            echo "No static site changes to publish."
+          else
+            git -C "$PAGES_DIR" commit -m "build: 发布站点"
+            git -C "$PAGES_DIR" push origin master
+          fi
