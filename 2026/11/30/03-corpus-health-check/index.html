@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="两套制度并存、碎块、扫描件、空绑定、题卡把矛盾当答案：一次知识库语料体检。" />
+    <title>回答质量差，先别换模型：一次知识库语料体检 | 前端技术笔记</title>
+    <link rel="alternate" href="/web-blog/atom.xml" title="前端技术笔记" type="application/atom+xml" />
+    <link rel="stylesheet" href="/web-blog/css/main.css" />
+  <meta name="generator" content="Hexo 5.4.0"></head>
+  <body>
+    <header class="site-header shell">
+      <a class="wordmark" href="/web-blog/" aria-label="前端技术笔记 首页">LC <span>/</span> NOTES</a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="/web-blog/">笔记</a>
+        <a href="/web-blog/categories/">专题</a>
+        <a href="/web-blog/knowledge-base/">系列</a>
+        <a href="/web-blog/about/">关于</a>
+        <a href="/web-blog/archives/">归档</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="打开菜单" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <button class="search-button" aria-controls="search-dialog" aria-label="搜索文章" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    
+<main class="shell post-shell magazine-post" data-od-id="article-layout">
+  <aside class="post-toc" aria-label="文章目录">
+    <p class="section-label">本文目录</p>
+    <ol class="toc-list"><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="toc-list-text">先说结论</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#1-%E5%90%8C%E4%B8%80%E4%B8%AA%E9%97%AE%E9%A2%98%EF%BC%8C%E4%B8%A4%E4%B8%AA%E5%8A%A9%E6%89%8B%E7%BB%99%E4%B8%A4%E5%A5%97%E7%AD%94%E6%A1%88"><span class="toc-list-text">1. 同一个问题，两个助手给两套答案</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#2-%E5%B7%B2%E5%8F%91%E5%B8%83%E7%A9%BA%E9%97%B4%E9%87%8C%E6%9C%89%E3%80%8C%E6%B0%B8%E8%BF%9C%E6%A3%80%E4%B8%8D%E5%88%B0%E3%80%8D%E7%9A%84%E6%96%87%E6%A1%A3"><span class="toc-list-text">2. 已发布空间里有「永远检不到」的文档</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#3-%E5%BD%93%E6%97%B6%E7%9A%84-81-%E4%B8%AA%E6%96%87%E6%9C%AC%E5%9D%97%E9%87%8C%EF%BC%8C7-%E5%9D%97%E4%B8%8D%E8%B6%B3-20-%E5%AD%97"><span class="toc-list-text">3. 当时的 81 个文本块里，7 块不足 20 字</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#4-%E5%BD%93%E6%97%B6-9-%E4%B8%AA%E5%8A%A9%E6%89%8B%EF%BC%8C%E5%8F%AA%E6%9C%89-2-%E4%B8%AA%E8%83%BD%E7%94%A8%E4%BA%8E%E8%AF%84%E4%BC%B0"><span class="toc-list-text">4. 当时 9 个助手，只有 2 个能用于评估</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#5-%E5%BD%93%E6%97%B6-7-%E6%AC%A1%E5%A4%B1%E8%B4%A5%E9%87%8C%EF%BC%8C%E5%A4%9A%E6%95%B0%E6%98%AF%E7%8E%AF%E5%A2%83%E7%95%99%E4%B8%8B%E7%9A%84"><span class="toc-list-text">5. 当时 7 次失败里，多数是环境留下的</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#6-%E5%9F%BA%E5%87%86%E9%A2%98%E6%8A%8A%E7%9F%9B%E7%9B%BE%E6%95%B0%E6%8D%AE%E5%BD%93%E6%88%90%E4%BA%86%E5%94%AF%E4%B8%80%E7%AD%94%E6%A1%88"><span class="toc-list-text">6. 基准题把矛盾数据当成了唯一答案</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#7-%E6%80%8E%E4%B9%88%E4%BF%AE%EF%BC%9A%E5%85%88%E5%BB%BA%E8%BE%B9%E7%95%8C%EF%BC%8C%E5%86%8D%E5%8A%A8%E6%95%B0%E6%8D%AE"><span class="toc-list-text">7. 怎么修：先建边界，再动数据</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E4%B8%8A%E7%BA%BF%E5%89%8D%E6%95%B0%E6%8D%AE%E4%BD%93%E6%A3%80%E6%B8%85%E5%8D%95"><span class="toc-list-text">上线前数据体检清单</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-list-text">最后</span></a></li></ol>
+  </aside>
+  <article class="post-content" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <header class="post-header">
+      <p class="section-label">知识库</p>
+      <h1 itemprop="headline">回答质量差，先别换模型：一次知识库语料体检</h1>
+      <div class="metadata"><span>2026-11-30</span><span>4 分钟阅读</span><span>更新于 2026-11-30</span></div>
+      <p class="post-lede">两套制度并存、碎块、扫描件、空绑定、题卡把矛盾当答案：一次知识库语料体检。</p>
+    </header>
+    <div class="prose" itemprop="articleBody" data-od-id="article-content"><blockquote>
+<p>「不报错的坑」系列第 3 篇。项目背景：政策问答知识库，文档审核发布后才可检索。前两篇讲代码，这一篇讲一个更常见、也更难承认的原因：数据本身就是错的。</p>
+</blockquote>
+<blockquote>
+<p>数据快照：2026-11-25 的开发库。清理后助手、空间与文本块数量已变化；本文记录的是当时的问题与处置方法，不是当前库存。</p>
+</blockquote>
+<h2 id="先说结论"><a href="#先说结论" class="headerlink" title="先说结论"></a>先说结论</h2><p>有一阵子，问答质量怎么调都上不去。第一反应是换模型、加向量、上调 top-k。我们先把开发库做了一次只读体检，结论是：</p>
+<p><strong>主要不是模型或向量的问题，而是同一个库里并存两套互相矛盾的制度、助手绑定指向空范围、少量无效文档和稀薄切片；再叠加历史失败提问，统计也被污染。</strong></p>
+<p>换句话说，检索把错误的资料找得很准，模型把矛盾的内容答得很诚实，然后测试判它错。</p>
+<h2 id="1-同一个问题，两个助手给两套答案"><a href="#1-同一个问题，两个助手给两套答案" class="headerlink" title="1. 同一个问题，两个助手给两套答案"></a>1. 同一个问题，两个助手给两套答案</h2><p>开发库里有两种语料：</p>
+<table>
+<thead>
+<tr>
+<th>语料</th>
+<th>差旅报销时限</th>
+<th>住宿上限</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>员工手册</code>（4 份文档、7 块）</td>
+<td>国内差旅 15 个工作日</td>
+<td>一线城市 450 元/晚</td>
+</tr>
+<tr>
+<td><code>E2E 差旅政策…</code> 等合成空间</td>
+<td>v2.1 15 个工作日、v1.4 10 个工作日</td>
+<td>成都 B 档 460 元/人/晚</td>
+</tr>
+</tbody></table>
+<p>注：450 与 460 分属两套制度的不同城市、不同档位，不是同一城市同一档的冲突；真正直接冲突的是 15 与 10 个工作日。</p>
+<p>同一个问题「差旅报销时限是几个工作日」，落在不同助手/空间上，会得到 15 天或 10 天；问「住宿上限是多少」，会得到 450 元或 460 元。不是模型算错，是不同的空间里放着两套制度。</p>
+<p>这不是模型幻觉，是<strong>语料本身给了两套事实</strong>。更麻烦的是，两套都「已发布」，检索没有理由偏袒任何一套。</p>
+<p>同一份文档还在多个空间重复：<code>FIN-TR-017_差旅报销办法_v2.1.md</code> 出现在 4 个空间，<code>FIN-TR-022_差旅住宿标准_v1.2.md</code> 出现在 4 个，旧版 v1.4 出现在 3 个。另有两个<strong>同名空间</strong>「E2E 现行与归档」，一个已发布、一个只有草稿，管理员在列表里也无法区分。</p>
+<h2 id="2-已发布空间里有「永远检不到」的文档"><a href="#2-已发布空间里有「永远检不到」的文档" class="headerlink" title="2. 已发布空间里有「永远检不到」的文档"></a>2. 已发布空间里有「永远检不到」的文档</h2><p>体检发现两类无效内容：</p>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>状态</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>扫描版 PDF</td>
+<td><code>NO_TEXT / NO_EXTRACTABLE_TEXT</code></td>
+<td>没有文本层，不接 OCR 就永远无法检索，但发布后仍占一个「文档」计数</td>
+</tr>
+<tr>
+<td>截断测试 PDF</td>
+<td><code>FAILED / PROCESSING_FAILED</code></td>
+<td>草稿空间未发布，污染列表与统计</td>
+</tr>
+</tbody></table>
+<p>第一类最容易被忽略：上传成功、发布成功、列表里也在，但检索永远命中不了。用户看到的是「已发布」计数，实际可检索数要少。</p>
+<h2 id="3-当时的-81-个文本块里，7-块不足-20-字"><a href="#3-当时的-81-个文本块里，7-块不足-20-字" class="headerlink" title="3. 当时的 81 个文本块里，7 块不足 20 字"></a>3. 当时的 81 个文本块里，7 块不足 20 字</h2><p>切片质量比想象中重要。体检时 81 块中：</p>
+<ul>
+<li>7 块正文不足 20 字，例如「员工手册」「差旅报销」「第二条 审批矩阵」「例外事项 触发条件 审批人 随单证据」；</li>
+<li>11 块没有来源位置，引用弹窗显示不出页码/章节；</li>
+<li><code>员工手册</code> 只有 7 块，第 2 块同时装了「差旅报销 + 住宿上限」两件事，条款边界和表格语义都丢了。</li>
+</ul>
+<p>短块的麻烦在于：它们在向量空间里几乎必然高相似，但没有任何可回答的事实。检索取前 20 条时，这些块会挤掉真正有条款的块。<strong>「召回率高」和「召回的内容有用」是两件事。</strong></p>
+<h2 id="4-当时-9-个助手，只有-2-个能用于评估"><a href="#4-当时-9-个助手，只有-2-个能用于评估" class="headerlink" title="4. 当时 9 个助手，只有 2 个能用于评估"></a>4. 当时 9 个助手，只有 2 个能用于评估</h2><p>助手配置页能看到 9 个助手，但体检时：</p>
+<table>
+<thead>
+<tr>
+<th>助手</th>
+<th>绑定空间</th>
+<th>已发布绑定</th>
+<th>能否用于评估</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>制度助手</td>
+<td>1</td>
+<td>1</td>
+<td>唯一指向真实手册的助手</td>
+</tr>
+<tr>
+<td>差旅助手</td>
+<td>0</td>
+<td>0</td>
+<td>不可见、无范围</td>
+</tr>
+<tr>
+<td>差旅助手-e2e</td>
+<td>2</td>
+<td>0</td>
+<td>范围内没有已发布内容</td>
+</tr>
+<tr>
+<td>其余 E2E 助手</td>
+<td>各 1</td>
+<td>各 1</td>
+<td>各自只覆盖一个很小的合成空间</td>
+</tr>
+</tbody></table>
+<p>也就是说，9 个助手里只有 2 个能在有真实内容的范围上提问；其余 E2E 助手虽然有已发布绑定，但绑定的是合成空间，衡量不了真实语料的效果。拿它们做召回/重排对比，等于在一两块合成数据上测指标，结论没有意义。</p>
+<h2 id="5-当时-7-次失败里，多数是环境留下的"><a href="#5-当时-7-次失败里，多数是环境留下的" class="headerlink" title="5. 当时 7 次失败里，多数是环境留下的"></a>5. 当时 7 次失败里，多数是环境留下的</h2><p>工作台显示 7 次失败，看起来像质量问题。逐条看失败码（当时共 35 次提问，28 成功、7 失败）：</p>
+<ul>
+<li><code>MODEL_UNAVAILABLE</code> 5 次：早期没配网关时留下的年假、出差流程提问；</li>
+<li><code>CONTEXT_CHANGED</code> 2 次：多选空间验证用例，属预期行为。</li>
+</ul>
+<p>真正的内容失败是 0。<strong>环境故障记录混进质量统计，会让团队去优化一个不存在的问题。</strong></p>
+<h2 id="6-基准题把矛盾数据当成了唯一答案"><a href="#6-基准题把矛盾数据当成了唯一答案" class="headerlink" title="6. 基准题把矛盾数据当成了唯一答案"></a>6. 基准题把矛盾数据当成了唯一答案</h2><p>这是整次体检里最值得记的一条。</p>
+<p>同一套语料里，杭州出现了三个数字：</p>
+<ul>
+<li><code>FIN-TR-022</code> 城市分档表：杭州 B 档 460 元；</li>
+<li><code>FIN-FMT-103</code> 台账「住宿限额」：杭州 A 档 620 元；</li>
+<li>同一台账「节期例外」：设备巡检周 710 元。</li>
+</ul>
+<p>真实模型被问到杭州日常限额时，回答「资料未说明冲突适用优先级，无法唯一确定」。这个回答是对的。</p>
+<p>但基准题 <code>QA14</code> 期望 620。也就是说，<strong>测试把矛盾数据当成了唯一正确答案</strong>；模型越诚实，越判失败。</p>
+<p>处理方式不是改判分，而是改语料：</p>
+<ol>
+<li>台账「住宿限额」的城市由杭州改为宁波，620 元不变；</li>
+<li>杭州在台账里只保留「设备巡检周临时上限 710」这一场景例外；</li>
+<li>台账新增「口径说明」工作表：城市执行价经财务运营部批准，与分档表不一致时以台账为准；节期例外只在标注场景生效；执行价含税不含早餐；</li>
+<li><code>QA14</code> 的提问与断言由杭州 620 改为宁波 620，<code>formats/SHA256SUMS</code> 同步更新哈希。</li>
+</ol>
+<p>修订后实测：宁波回答 620 元并说明「与分档表不一致时以台账为准」；杭州回答 460 元，并指出 710 元是设备巡检周的场景例外，不改变日常价。</p>
+<p>这件事的教训不是「语料要写清楚」，而是：<strong>评测题卡也会过拟合。题卡里的期望值必须来自单一、可解释的口径，不能来自一堆互相矛盾的文档。</strong></p>
+<h2 id="7-怎么修：先建边界，再动数据"><a href="#7-怎么修：先建边界，再动数据" class="headerlink" title="7. 怎么修：先建边界，再动数据"></a>7. 怎么修：先建边界，再动数据</h2><p>我们按「先隔离、再清理」的顺序做：</p>
+<ol>
+<li><strong>建评测边界</strong>：新建「评测基准（合成）」空间，只放 10 份合成文档并发布，绑定单独的「评测助手」。之后所有质量对比都在这个助手里做，<code>制度助手</code> 继续服务真实手册。原有空间、文档、助手一个没删。</li>
+<li><strong>做语料一致性体检</strong>：新增只读脚本 <code>check-corpus-consistency.py</code>，从 XLSX 行（带表头上下文）和 Markdown 表格里提取「主体 + 指标 → 数值」，同键多值即判冲突，退出码 1，可直接接发布前置检查。它不解析纯段落里的数字，脚本末尾会明确写出这个限制。</li>
+<li><strong>清理</strong>：清理前 <code>pg_dump -Fc</code> 整库备份（697 KB），删除在单个事务内完成。共删除 11 个空间、23 个文档版本、59 个队列任务、19 个会话/21 个问题、8 个助手。清理后剩 2 个空间、2 个助手、56 个块，全部有向量。</li>
+<li><strong>清孤儿文件</strong>：对象存储盘上 41 个文件（1.0 MB）→ 17 个（288 KB），与 <code>document_version.object_key</code> 的 17 个引用完全对齐；24 个孤儿先打包再删。</li>
+<li><strong>重跑一致性脚本</strong>：全库返回「未发现冲突 / 未发现重名文档」，退出码 0；再问「宁波日常每人每晚的住宿限额」，仍返回 620 元并说明台账优先。</li>
+</ol>
+<h2 id="上线前数据体检清单"><a href="#上线前数据体检清单" class="headerlink" title="上线前数据体检清单"></a>上线前数据体检清单</h2><ul>
+<li><input disabled="" type="checkbox"> 同一个业务问题，是否只有一个空间/助手能回答？</li>
+<li><input disabled="" type="checkbox"> 是否存在同名空间、同名文档跨多个空间重复？</li>
+<li><input disabled="" type="checkbox"> 已发布快照里是否有 <code>NO_TEXT</code>、<code>FAILED</code> 的文档？</li>
+<li><input disabled="" type="checkbox"> 是否存在少于 20 字的碎块？它们是否会挤占候选？</li>
+<li><input disabled="" type="checkbox"> 每个启用中的助手，是否至少绑定了一个「已发布且有内容」的空间？</li>
+<li><input disabled="" type="checkbox"> 统计里的失败，是否区分了环境故障与内容失败？</li>
+<li><input disabled="" type="checkbox"> 题卡的期望值，是否来自单一、可解释的口径？</li>
+<li><input disabled="" type="checkbox"> 发布前是否跑一致性检查，冲突时阻断？</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>RAG 应用的质量上限，往往在数据进入向量库之前就决定了。模型能做的，是把资料里的矛盾如实说出来；它没法替你决定哪一份制度才算数。</p>
+<blockquote>
+<p>系列其他篇见 <a href="/web-blog/knowledge-base/">系列索引</a>。</p>
+</blockquote>
+</div>
+    <section class="article-share" aria-label="分享文章" data-od-id="article-share">
+      <p>如果觉得有用，欢迎转发。</p>
+      <button type="button" id="article-share-button" data-od-id="share-button">复制文章链接</button>
+      <span class="article-share-status" role="status" id="article-share-status"></span>
+    </section>
+    <script>
+      (() => {
+        const button = document.getElementById('article-share-button');
+        const status = document.getElementById('article-share-status');
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            status.textContent = '文章链接已复制';
+          } catch {
+            status.textContent = '无法自动复制，请从地址栏复制文章链接';
+          }
+        });
+      })();
+    </script>
+    
+      <footer class="post-tags" aria-label="文章标签">
+        <a href="/web-blog/tags/RAG/">RAG</a><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a><a href="/web-blog/tags/%E6%95%B0%E6%8D%AE%E8%B4%A8%E9%87%8F/">数据质量</a>
+      </footer>
+    
+    <nav class="post-navigation" aria-label="文章导航">
+      <a href="/web-blog/2026/11/30/04-sse-streaming-boundaries/"><span>上一篇</span><b>逐字显示做完了，首字还是要等 12 秒：SSE 流式的五个边界</b></a>
+      <a class="next" href="/web-blog/2026/11/30/02-vector-recall-2000/"><span>下一篇</span><b>向量召回扫了 2000 块，但候选不是按相关度选的</b></a>
+    </nav>
+  </article>
+  <aside class="post-rail" aria-label="文章信息">
+    <p class="section-label">相关信息</p>
+    <div><strong>专题</strong><a href="/web-blog/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a></div>
+    <div><strong>标签</strong><a href="/web-blog/tags/RAG/">RAG</a><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a><a href="/web-blog/tags/%E6%95%B0%E6%8D%AE%E8%B4%A8%E9%87%8F/">数据质量</a></div>
+  </aside>
+</main>
+
+
+    <footer class="shell footer">
+      <span>2021 - 2026 &copy; LC</span>
+      <span>真实项目的研究记录</span>
+      <a href="/web-blog/atom.xml">RSS</a>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" data-search-url="/web-blog/search.xml">
+      <div class="search-dialog__bar">
+        <label for="site-search">搜索笔记</label>
+        <button class="dialog-close" aria-label="关闭搜索" type="button">关闭</button>
+      </div>
+      <input id="site-search" type="search" autocomplete="off" placeholder="输入文章标题、主题或关键词" />
+      <div class="search-results" aria-live="polite"></div>
+    </dialog>
+
+    <script src="/web-blog/js/site.js"></script>
+  </body>
+</html>

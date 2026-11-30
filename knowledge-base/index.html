@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="八篇企业知识库 RAG 实战复盘：引用、向量召回、语料、SSE、前端还原、CI、撤回与数据清洗。写的都是页面正常、接口 200、实际已经错了的问题。" />
+    <title>不报错的坑：企业知识库 RAG 实战复盘 | 前端技术笔记</title>
+    <link rel="alternate" href="/web-blog/atom.xml" title="前端技术笔记" type="application/atom+xml" />
+    <link rel="stylesheet" href="/web-blog/css/main.css" />
+  <meta name="generator" content="Hexo 5.4.0"></head>
+  <body>
+    <header class="site-header shell">
+      <a class="wordmark" href="/web-blog/" aria-label="前端技术笔记 首页">LC <span>/</span> NOTES</a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="/web-blog/">笔记</a>
+        <a href="/web-blog/categories/">专题</a>
+        <a href="/web-blog/knowledge-base/">系列</a>
+        <a href="/web-blog/about/">关于</a>
+        <a href="/web-blog/archives/">归档</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="打开菜单" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <button class="search-button" aria-controls="search-dialog" aria-label="搜索文章" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    
+<main class="shell page-shell">
+  <article class="page-content" itemscope itemtype="https://schema.org/WebPage">
+    <header class="page-header">
+      <p class="section-label">PAGE</p>
+      <h1 itemprop="name">不报错的坑：企业知识库 RAG 实战复盘</h1>
+    </header>
+    
+    <div class="prose" itemprop="mainContentOfPage"><p>这个系列基于一个政策问答知识库：文档经审核发布后才可检索，回答逐段标注依据，引用能定位到原文；未审、已撤回、已失效的内容不会出现在回答里。</p>
+<p>真正难的不是把链路跑通，而是让每一处「降级」「兜底」「复用」都不悄悄改变语义。八篇写的都是同一类问题：<strong>页面正常、接口 200、实际已经错了。</strong></p>
+<h2 id="系列文章"><a href="#系列文章" class="headerlink" title="系列文章"></a>系列文章</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>文章</th>
+<th>一句话坑点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><a href="/web-blog/2026/11/30/01-citations-lie/" title="你的引用可能是假的">你的引用可能是假的</a></td>
+<td>模型不写引用时回填全部证据；判定与生成输入不一致；判定失败默认放行</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="/web-blog/2026/11/30/02-vector-recall-2000/" title="向量召回扫了 2000 块">向量召回扫了 2000 块</a></td>
+<td><code>ORDER BY id LIMIT 2000</code> 把语义检索变成抽样；切块、重索引、pgvector 升级顺序</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="/web-blog/2026/11/30/03-corpus-health-check/" title="回答质量差，先别换模型">回答质量差，先别换模型</a></td>
+<td>两套制度并存、碎块、扫描件、空绑定、题卡把矛盾当答案</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="/web-blog/2026/11/30/04-sse-streaming-boundaries/" title="逐字显示做完了，首字还是要等 12 秒">逐字显示做完了，首字还是要等 12 秒</a></td>
+<td>流式不解决首字；单实例广播；<code>done</code> 必须在事务提交后；读超时看门狗</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="/web-blog/2026/11/30/05-frontend-component-debt/" title="首轮审查：91 个组件类没落库">首轮审查：91 个组件类没落库</a></td>
+<td>token 一致不等于看起来一致；静默替换；<code>v-if</code> 没有退场；滚动误关下拉</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="/web-blog/2026/11/30/06-ci-gates/" title="CI 绿了，产物却没上传">CI 绿了，产物却没上传</a></td>
+<td>私有仓库无分支保护；required check 是 job 名；改名后产物条件失效</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="/web-blog/2026/11/30/07-withdrawal-and-history/" title="撤回一份文档后，历史回答该不该消失？">撤回一份文档后，历史回答该不该消失？</a></td>
+<td>撤回是授权事件不是删除；历史回答按实际投喂证据整段屏蔽；旧引用统一 404</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="/web-blog/2026/11/30/08-cleaning-pipeline/" title="数据清洗管线">数据清洗管线</a></td>
+<td>流式解包做不了压缩比；<code>scan_state=CLEAN</code> 被解析跳过；批量审核必须整体回滚</td>
+</tr>
+</tbody></table>
+<h2 id="阅读顺序"><a href="#阅读顺序" class="headerlink" title="阅读顺序"></a>阅读顺序</h2><ul>
+<li>只想看 RAG 正确性：1 → 2 → 3。</li>
+<li>关心交互与性能：4。</li>
+<li>关心前端工程与交付：5 → 6。</li>
+<li>关心发布、撤回与权限：7。</li>
+<li>关心数据清洗与后台工具：8。</li>
+<li>按顺序读也可以，八篇之间只有少量交叉引用，不依赖前文。</li>
+</ul>
+<h2 id="八篇背后的同一个模式"><a href="#八篇背后的同一个模式" class="headerlink" title="八篇背后的同一个模式"></a>八篇背后的同一个模式</h2><p>这些坑看起来分散，实际是五类：</p>
+<ol>
+<li><strong>兜底默认值把「缺失」变成「看起来完整」</strong>：没有引用就回填全部证据，没有退场就直接卸载，没有产物就跳过上传。</li>
+<li><strong>降级没有可观测性</strong>：向量召回退化成抽样、判定失败放行、旧实例写缺列，都有日志可加，但当时没加。</li>
+<li><strong>测试、题卡、CI 规则落后于实现</strong>：用例还在断言旧语义，题卡把矛盾数据当唯一答案，保护规则还写着旧分支名。</li>
+<li><strong>复用链路里的隐藏分支</strong>：旧 worker 与新列并存、<code>real[]</code> 与 <code>vector</code> 两套格式、<code>main</code> 与 <code>master</code> 两个分支名。</li>
+<li><strong>授权边界按依赖整体判断</strong>：撤回是授权事件不是删除事件；历史回答按实际投喂证据整段屏蔽，而不是按页面引用逐条删。</li>
+</ol>
+<p>如果只能记一句：<strong>不报错的坑，通常不是「算错了」，而是「只算了一部分」或「以为它跑了」。</strong></p>
+<h2 id="说明"><a href="#说明" class="headerlink" title="说明"></a>说明</h2><ul>
+<li>文中数字来自 2026-11-25 至 11-28 的验收或审查快照；当前项目已继续演进，涉及「当时」的写法不代表现状。</li>
+<li>示例数据为合成或已脱敏内容，不包含账号、令牌、内网地址或真实姓名。</li>
+<li>项目仓库：<a target="_blank" rel="noopener" href="https://github.com/lc19990308/knowledge-base">lc19990308/knowledge-base</a>。</li>
+</ul>
+</div>
+  </article>
+</main>
+
+
+    <footer class="shell footer">
+      <span>2021 - 2026 &copy; LC</span>
+      <span>真实项目的研究记录</span>
+      <a href="/web-blog/atom.xml">RSS</a>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" data-search-url="/web-blog/search.xml">
+      <div class="search-dialog__bar">
+        <label for="site-search">搜索笔记</label>
+        <button class="dialog-close" aria-label="关闭搜索" type="button">关闭</button>
+      </div>
+      <input id="site-search" type="search" autocomplete="off" placeholder="输入文章标题、主题或关键词" />
+      <div class="search-results" aria-live="polite"></div>
+    </dialog>
+
+    <script src="/web-blog/js/site.js"></script>
+  </body>
+</html>

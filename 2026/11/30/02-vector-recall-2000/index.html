@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="ORDER BY id LIMIT 2000 把语义检索变成抽样；切块、重索引与 pgvector 升级顺序。" />
+    <title>向量召回扫了 2000 块，但候选不是按相关度选的 | 前端技术笔记</title>
+    <link rel="alternate" href="/web-blog/atom.xml" title="前端技术笔记" type="application/atom+xml" />
+    <link rel="stylesheet" href="/web-blog/css/main.css" />
+  <meta name="generator" content="Hexo 5.4.0"></head>
+  <body>
+    <header class="site-header shell">
+      <a class="wordmark" href="/web-blog/" aria-label="前端技术笔记 首页">LC <span>/</span> NOTES</a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="/web-blog/">笔记</a>
+        <a href="/web-blog/categories/">专题</a>
+        <a href="/web-blog/knowledge-base/">系列</a>
+        <a href="/web-blog/about/">关于</a>
+        <a href="/web-blog/archives/">归档</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="打开菜单" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <button class="search-button" aria-controls="search-dialog" aria-label="搜索文章" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    
+<main class="shell post-shell magazine-post" data-od-id="article-layout">
+  <aside class="post-toc" aria-label="文章目录">
+    <p class="section-label">本文目录</p>
+    <ol class="toc-list"><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="toc-list-text">先说结论</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E4%B8%80%E4%B8%AA%E4%B8%8D%E4%BC%9A%E6%8A%A5%E9%94%99%E7%9A%84%E6%88%AA%E6%96%AD"><span class="toc-list-text">一个不会报错的截断</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#4000-%E5%AD%97%E5%9D%97%E9%85%8D-1024-%E7%BB%B4%E5%90%91%E9%87%8F%EF%BC%8C%E8%AF%AD%E4%B9%89%E8%A2%AB%E5%B9%B3%E5%9D%87%E6%8E%89%E4%BA%86"><span class="toc-list-text">4000 字块配 1024 维向量，语义被平均掉了</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#pgvector-%E6%8E%A5%E8%BF%9B%E6%9D%A5%EF%BC%9A%E5%8F%8C%E5%86%99%E3%80%81%E9%99%8D%E7%BA%A7%E3%80%81%E7%BB%B4%E5%BA%A6"><span class="toc-list-text">pgvector 接进来：双写、降级、维度</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%8D%87%E7%BA%A7%E9%82%A3%E5%A4%A9%EF%BC%8C%E6%97%A7%E5%AE%9E%E4%BE%8B%E6%8A%8A%E6%96%B0%E5%88%97%E5%86%99%E6%B2%A1%E4%BA%86"><span class="toc-list-text">升级那天，旧实例把新列写没了</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95"><span class="toc-list-text">自检清单</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-list-text">最后</span></a></li></ol>
+  </aside>
+  <article class="post-content" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <header class="post-header">
+      <p class="section-label">知识库</p>
+      <h1 itemprop="headline">向量召回扫了 2000 块，但候选不是按相关度选的</h1>
+      <div class="metadata"><span>2026-11-30</span><span>4 分钟阅读</span><span>更新于 2026-11-30</span></div>
+      <p class="post-lede">ORDER BY id LIMIT 2000 把语义检索变成抽样；切块、重索引与 pgvector 升级顺序。</p>
+    </header>
+    <div class="prose" itemprop="articleBody" data-od-id="article-content"><blockquote>
+<p>「不报错的坑」系列第 2 篇。项目背景：政策问答知识库，文档审核发布后才可检索。上一篇写引用怎么失真，这一篇写召回怎么在语料变大后悄悄退化。</p>
+</blockquote>
+<blockquote>
+<p>数据快照：文中 45 块、16 份文档 67 块等数字来自 2026-11-25 至 11-28 的验收与重索引记录，不代表当前库。</p>
+</blockquote>
+<h2 id="先说结论"><a href="#先说结论" class="headerlink" title="先说结论"></a>先说结论</h2><p>我们的向量召回曾经长这样：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> ... <span class="keyword">FROM</span> document_chunk c</span><br><span class="line"><span class="keyword">WHERE</span> c.embedding <span class="keyword">IS</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span></span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> c.id</span><br><span class="line">LIMIT <span class="number">2000</span></span><br></pre></td></tr></table></figure>
+
+<p>然后在 JVM 里算余弦，取最相似的 60 条。45 个文本块时，Recall@20 是 100%，看起来完全正确。</p>
+<p>问题在于：<code>ORDER BY c.id</code> 是按 UUID 排序，不是按相似度。块数少于 2000 时，它只是「取全量再排序」，顺序无所谓；一旦超过 2000，数据库先任意截断 2000 块，再由应用排序——<strong>排序是对的，但候选集已经是抽样</strong>。没有日志、没有指标、接口也不会报错。</p>
+<p>按当时 4000 字/块的切法，要很大的语料量才触顶；切成 800 字/块后，按每份几万字粗算，几十份就可能越过 2000。</p>
+<h2 id="一个不会报错的截断"><a href="#一个不会报错的截断" class="headerlink" title="一个不会报错的截断"></a>一个不会报错的截断</h2><p>这段逻辑的坑在于「两种模式长得像」：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">boolean</span> ann = vectors.ann();</span><br><span class="line"><span class="keyword">int</span> limit = ann ? VECTOR_TOP : VECTOR_SCAN_LIMIT; <span class="comment">// 60 / 2000</span></span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>有 pgvector：数据库按 <code>&lt;=&gt;</code> 取最近 60 条，正确；</li>
+<li>没有 pgvector：应用内余弦，先取 2000 条，再排序取 60 条。</li>
+</ul>
+<p>2000 以内，两者召回的是同一批候选（近似索引可能有少量排序差异），测试能过；超过 2000，后者开始漏召回，但返回结构、字段、排序都没变。你只能通过「本来该答对的问题开始答错」间接发现它。</p>
+<p>我们后来补了三个指标：</p>
+<ul>
+<li><code>aiqa.retrieval.vector.mode</code>：1 = ann，0 = memory；</li>
+<li><code>aiqa.retrieval.vector.scanned</code>：本次实际取回多少候选；</li>
+<li><code>aiqa.retrieval.vector.truncated</code>：memory 模式触顶次数。</li>
+</ul>
+<p>第三个是告警项。<strong>降级可以接受，降级不可见不可接受。</strong></p>
+<h2 id="4000-字块配-1024-维向量，语义被平均掉了"><a href="#4000-字块配-1024-维向量，语义被平均掉了" class="headerlink" title="4000 字块配 1024 维向量，语义被平均掉了"></a>4000 字块配 1024 维向量，语义被平均掉了</h2><p>另一个当时没想清楚的问题：块太大。</p>
+<p>4000 字的制度文档可能包含「报销时限 + 住宿标准 + 审批流程」三件事，压成一个 1024 维向量，语义被平均；检索命中后，整块 4000 字进 prompt，模型还要自己找哪一句相关。</p>
+<p>改成 800 字窗口、120 字重叠：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">int</span> end = Math.min(start + maxChunkLength, body.length());</span><br><span class="line"><span class="keyword">if</span> (end &lt; body.length()) &#123;</span><br><span class="line">  <span class="keyword">int</span> lineBreak = body.lastIndexOf(<span class="string">&#x27;\n&#x27;</span>, end - <span class="number">1</span>);</span><br><span class="line">  <span class="keyword">if</span> (lineBreak &gt; start + maxChunkLength / <span class="number">2</span>) &#123;</span><br><span class="line">    end = lineBreak + <span class="number">1</span>;</span><br><span class="line">  &#125; <span class="keyword">else</span> <span class="keyword">if</span> (Character.isHighSurrogate(body.charAt(end - <span class="number">1</span>))) &#123;</span><br><span class="line">    end--;</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br><span class="line"><span class="comment">// 下一块回退 overlap 个字符，避免条款被窗口边界切断后两侧都读不完整</span></span><br><span class="line">start = Math.max(start + <span class="number">1</span>, end - chunkOverlap);</span><br></pre></td></tr></table></figure>
+
+<p>三个细节：</p>
+<ol>
+<li>优先在换行处切，避免把一句话劈开；换行太靠前时按硬窗口切；</li>
+<li>代理对不能从中间切断，否则 emoji 或生僻字会变成乱码；</li>
+<li>重叠区间不改变 <code>source_location</code>，引用定位仍指向原页/原行。</li>
+</ol>
+<p>但切块规则一改，<strong>旧块不会自动消失</strong>。新问题会同时召回新旧两种切法，同一段政策出现两次。必须按空间重索引：</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">POST /api/v1/spaces/&#123;spaceId&#125;/reindex</span><br></pre></td></tr></table></figure>
+
+<p>重索引是「先删后插」的单事务，期间该空间检索为空，要放维护窗口。历史引用不受影响，因为 <code>model_call_evidence</code> 存的是冻结文本副本，不是对当前块的引用。</p>
+<p>这里还有一个反直觉的验证结论：开发库重索引后，16 份文档只有 67 块，最大块 154 字——语料本身太短，根本没触发 800 字窗口。也就是说，<strong>重索引成功不等于切块逻辑被验证过</strong>；窗口、重叠、代理对边界得靠构造长文本的单测覆盖。</p>
+<h2 id="pgvector-接进来：双写、降级、维度"><a href="#pgvector-接进来：双写、降级、维度" class="headerlink" title="pgvector 接进来：双写、降级、维度"></a>pgvector 接进来：双写、降级、维度</h2><p>允许安装 pgvector 后，方案是「新旧并存、可回退」：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 独立迁移目录 db/migration-pgvector，只有 pgvector profile 才加载</span></span><br><span class="line"><span class="keyword">CREATE</span> EXTENSION IF <span class="keyword">NOT</span> <span class="keyword">EXISTS</span> vector SCHEMA public;</span><br><span class="line"></span><br><span class="line"><span class="keyword">ALTER</span> <span class="keyword">TABLE</span> document_chunk <span class="keyword">ADD</span> <span class="keyword">COLUMN</span> embedding_vec vector(<span class="number">1024</span>);</span><br><span class="line"></span><br><span class="line">UPDATE document_chunk</span><br><span class="line"><span class="keyword">SET</span> embedding_vec <span class="operator">=</span> embedding::vector(<span class="number">1024</span>)</span><br><span class="line"><span class="keyword">WHERE</span> embedding <span class="keyword">IS</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">CREATE</span> INDEX ix_document_chunk_embedding_vec</span><br><span class="line">  <span class="keyword">ON</span> document_chunk <span class="keyword">USING</span> hnsw (embedding_vec vector_cosine_ops)</span><br><span class="line">  <span class="keyword">WITH</span> (m <span class="operator">=</span> <span class="number">16</span>, ef_construction <span class="operator">=</span> <span class="number">64</span>);</span><br></pre></td></tr></table></figure>
+
+<p>几个刻意的选择：</p>
+<ul>
+<li><strong>独立迁移目录 + profile</strong>：扩展没装的环境不能因为迁移失败而起不来；</li>
+<li><strong><code>real[]</code> 旧列保留一个版本周期</strong>：回退时不用重建数据；</li>
+<li><strong>写入双写</strong>：<code>DocumentRepository</code> 同时写 <code>embedding</code> 和 <code>embedding_vec</code>；</li>
+<li><strong>启动时检测</strong>：<code>VectorIndex</code> 同时检查列和扩展，缺一就回 memory，并打日志、写指标；</li>
+<li><strong>维度硬编码 1024</strong>：和当前嵌入模型绑定，换模型必须清空重建这一列。</li>
+</ul>
+<p>检索侧按模式切换：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- ann</span></span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> c.embedding_vec <span class="operator">&lt;=&gt;</span> <span class="built_in">CAST</span>(:queryVec <span class="keyword">AS</span> vector)</span><br><span class="line">LIMIT <span class="number">60</span></span><br><span class="line"></span><br><span class="line"><span class="comment">-- memory</span></span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> c.id</span><br><span class="line">LIMIT <span class="number">2000</span></span><br></pre></td></tr></table></figure>
+
+<p><code>EmbeddingClient.vectorLiteral</code> 把两套格式化收敛到一处：<code>real[]</code> 用 <code>&#123;...&#125;</code>，pgvector 用 <code>[...]</code>。之前两边各写一份，很容易出现「写入成功、查询报错」的格式不一致。</p>
+<h2 id="升级那天，旧实例把新列写没了"><a href="#升级那天，旧实例把新列写没了" class="headerlink" title="升级那天，旧实例把新列写没了"></a>升级那天，旧实例把新列写没了</h2><p>这是整个改造里最值得写进运维手册的一次事故。</p>
+<p>开发库和新代码共用同一个数据库，但还有一个<strong>改造前启动的旧实例</strong>在跑。迁移加好了 <code>embedding_vec</code> 列，新实例也开始双写；重索引时，旧实例的 worker 抢到了 <code>INDEX_DOCUMENT</code> 任务，按旧 SQL 写入——只写 <code>embedding</code>，不写 <code>embedding_vec</code>。</p>
+<p>结果：24 个新块缺 <code>embedding_vec</code>。ANN 检索按 <code>embedding_vec IS NOT NULL</code> 过滤，这些块直接消失。页面不报错，只是「有些文档检不到」。</p>
+<p>回填 SQL 很简单：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">UPDATE document_chunk</span><br><span class="line"><span class="keyword">SET</span> embedding_vec <span class="operator">=</span> embedding::vector(<span class="number">1024</span>)</span><br><span class="line"><span class="keyword">WHERE</span> embedding <span class="keyword">IS</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span> <span class="keyword">AND</span> embedding_vec <span class="keyword">IS</span> <span class="keyword">NULL</span>;</span><br></pre></td></tr></table></figure>
+
+<p>真正要改的是升级顺序：</p>
+<ol>
+<li>先停掉所有旧实例，至少先停 worker；</li>
+<li>跑迁移与历史回填；</li>
+<li>确认 <code>embedding</code> 非空的行里 <code>embedding_vec</code> 也非空；</li>
+<li>再启用新版本 worker。</li>
+</ol>
+<p>并把这个计数接进巡检：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="built_in">count</span>(<span class="operator">*</span>) <span class="keyword">FROM</span> document_chunk</span><br><span class="line"><span class="keyword">WHERE</span> embedding <span class="keyword">IS</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span> <span class="keyword">AND</span> embedding_vec <span class="keyword">IS</span> <span class="keyword">NULL</span>;</span><br></pre></td></tr></table></figure>
+
+<p>它应该恒为 0。不为 0 就说明有旧代码在写、或者回填没跑完。</p>
+<h2 id="自检清单"><a href="#自检清单" class="headerlink" title="自检清单"></a>自检清单</h2><ul>
+<li><input disabled="" type="checkbox"> 向量候选的取数上限是否显式写在代码/配置里，而不是隐式的 <code>LIMIT 2000</code>？</li>
+<li><input disabled="" type="checkbox"> 超限时是否有 <code>truncated</code> 指标和告警？</li>
+<li><input disabled="" type="checkbox"> 切块规则变更后，是否安排了重索引维护窗口？</li>
+<li><input disabled="" type="checkbox"> 重索引脚本是否按空间串行、记录进度、可重跑？</li>
+<li><input disabled="" type="checkbox"> 旧切块与新切块是否可能同时被召回？有没有 <code>chunker_version</code> 之类的标记？</li>
+<li><input disabled="" type="checkbox"> pgvector 不可用时，启动日志和指标是否能看出当前是 ann 还是 memory？</li>
+<li><input disabled="" type="checkbox"> 升级时是否先排空旧 worker，再跑迁移与回填？</li>
+<li><input disabled="" type="checkbox"> 嵌入模型维度变更时，是否有「清空重建」的明确步骤？</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>向量检索的坑大多不是「算错了」，而是「只算了一部分」。余弦相似度本身不会骗你，但候选集被悄悄截断时，结果看起来仍然很像真的。</p>
+<blockquote>
+<p>系列其他篇见 <a href="/web-blog/knowledge-base/">系列索引</a>。</p>
+</blockquote>
+</div>
+    <section class="article-share" aria-label="分享文章" data-od-id="article-share">
+      <p>如果觉得有用，欢迎转发。</p>
+      <button type="button" id="article-share-button" data-od-id="share-button">复制文章链接</button>
+      <span class="article-share-status" role="status" id="article-share-status"></span>
+    </section>
+    <script>
+      (() => {
+        const button = document.getElementById('article-share-button');
+        const status = document.getElementById('article-share-status');
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            status.textContent = '文章链接已复制';
+          } catch {
+            status.textContent = '无法自动复制，请从地址栏复制文章链接';
+          }
+        });
+      })();
+    </script>
+    
+      <footer class="post-tags" aria-label="文章标签">
+        <a href="/web-blog/tags/RAG/">RAG</a><a href="/web-blog/tags/%E5%90%91%E9%87%8F%E6%A3%80%E7%B4%A2/">向量检索</a><a href="/web-blog/tags/pgvector/">pgvector</a><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a>
+      </footer>
+    
+    <nav class="post-navigation" aria-label="文章导航">
+      <a href="/web-blog/2026/11/30/03-corpus-health-check/"><span>上一篇</span><b>回答质量差，先别换模型：一次知识库语料体检</b></a>
+      <a class="next" href="/web-blog/2026/11/30/01-citations-lie/"><span>下一篇</span><b>你的引用可能是假的：RAG 里几处「贴心兜底」如何静默失效</b></a>
+    </nav>
+  </article>
+  <aside class="post-rail" aria-label="文章信息">
+    <p class="section-label">相关信息</p>
+    <div><strong>专题</strong><a href="/web-blog/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a></div>
+    <div><strong>标签</strong><a href="/web-blog/tags/RAG/">RAG</a><a href="/web-blog/tags/%E5%90%91%E9%87%8F%E6%A3%80%E7%B4%A2/">向量检索</a><a href="/web-blog/tags/pgvector/">pgvector</a><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a></div>
+  </aside>
+</main>
+
+
+    <footer class="shell footer">
+      <span>2021 - 2026 &copy; LC</span>
+      <span>真实项目的研究记录</span>
+      <a href="/web-blog/atom.xml">RSS</a>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" data-search-url="/web-blog/search.xml">
+      <div class="search-dialog__bar">
+        <label for="site-search">搜索笔记</label>
+        <button class="dialog-close" aria-label="关闭搜索" type="button">关闭</button>
+      </div>
+      <input id="site-search" type="search" autocomplete="off" placeholder="输入文章标题、主题或关键词" />
+      <div class="search-results" aria-live="polite"></div>
+    </dialog>
+
+    <script src="/web-blog/js/site.js"></script>
+  </body>
+</html>

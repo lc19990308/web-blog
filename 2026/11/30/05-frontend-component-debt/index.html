@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="token 一致不等于看起来一致；静默替换；v-if 没有退场；滚动误关下拉。一次前端还原复盘。" />
+    <title>首轮审查：91 个组件类没落库，十个页面各写一套 CSS | 前端技术笔记</title>
+    <link rel="alternate" href="/web-blog/atom.xml" title="前端技术笔记" type="application/atom+xml" />
+    <link rel="stylesheet" href="/web-blog/css/main.css" />
+  <meta name="generator" content="Hexo 5.4.0"></head>
+  <body>
+    <header class="site-header shell">
+      <a class="wordmark" href="/web-blog/" aria-label="前端技术笔记 首页">LC <span>/</span> NOTES</a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="/web-blog/">笔记</a>
+        <a href="/web-blog/categories/">专题</a>
+        <a href="/web-blog/knowledge-base/">系列</a>
+        <a href="/web-blog/about/">关于</a>
+        <a href="/web-blog/archives/">归档</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="打开菜单" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <button class="search-button" aria-controls="search-dialog" aria-label="搜索文章" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    
+<main class="shell post-shell magazine-post" data-od-id="article-layout">
+  <aside class="post-toc" aria-label="文章目录">
+    <p class="section-label">本文目录</p>
+    <ol class="toc-list"><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="toc-list-text">先说结论</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#1-91-%E4%B8%AA%E7%BB%93%E6%9E%84%E7%B1%BB%EF%BC%8C%E5%8F%AA%E6%9C%89%E5%8F%98%E9%87%8F%E8%A2%AB%E6%90%AC%E8%BF%87%E6%9D%A5"><span class="toc-list-text">1. 91 个结构类，只有变量被搬过来</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#2-%E3%80%8C%E6%8B%BF%E4%B8%8D%E5%88%B0%E5%B0%B1%E9%9D%99%E9%BB%98%E6%9B%BF%E6%8D%A2%E3%80%8D%E7%9A%84%E4%B8%89%E7%A7%8D%E9%99%8D%E7%BA%A7"><span class="toc-list-text">2. 「拿不到就静默替换」的三种降级</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#3-%E4%BF%AE%E5%A4%8D%E9%A1%BA%E5%BA%8F%EF%BC%9A%E5%85%88%E7%BB%84%E4%BB%B6%E5%B1%82%EF%BC%8C%E5%86%8D%E9%80%90%E9%A1%B5%E9%87%8F%E5%87%A0%E4%BD%95"><span class="toc-list-text">3. 修复顺序：先组件层，再逐页量几何</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#4-%E5%8A%A8%E6%95%88%EF%BC%9A%E5%8A%A0%E4%B8%AA-keyframes-%E4%B8%8D%E7%AD%89%E4%BA%8E%E6%9C%89%E9%80%80%E5%9C%BA"><span class="toc-list-text">4. 动效：加个 keyframes 不等于有退场</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#5-%E4%B8%A4%E4%B8%AA-CSS-%E7%BB%86%E8%8A%82"><span class="toc-list-text">5. 两个 CSS 细节</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95"><span class="toc-list-text">自检清单</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-list-text">最后</span></a></li></ol>
+  </aside>
+  <article class="post-content" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <header class="post-header">
+      <p class="section-label">知识库</p>
+      <h1 itemprop="headline">首轮审查：91 个组件类没落库，十个页面各写一套 CSS</h1>
+      <div class="metadata"><span>2026-11-30</span><span>4 分钟阅读</span><span>更新于 2026-11-30</span></div>
+      <p class="post-lede">token 一致不等于看起来一致；静默替换；v-if 没有退场；滚动误关下拉。一次前端还原复盘。</p>
+    </header>
+    <div class="prose" itemprop="articleBody" data-od-id="article-content"><blockquote>
+<p>「不报错的坑」系列第 5 篇。项目背景：政策问答知识库的前端。这篇不讲 RAG，讲一个更普遍的问题：功能都实现了，页面却「不像同一个产品」。</p>
+</blockquote>
+<blockquote>
+<p>数据快照：以下是 2026-11-26 前后首轮审查的记录；后来已补 <code>components.css</code>，页面集合也有变化（导入页改为重定向、新增数据清洗页），文中的「没落库」指第一版实现。</p>
+</blockquote>
+<h2 id="先说结论"><a href="#先说结论" class="headerlink" title="先说结论"></a>先说结论</h2><p>原型有 10 个 HTML 页面和一份共享 <code>style.css</code>。实现完成后，颜色、间距、圆角这些 token 与原型逐项一致，但页面一眼看过去就是不像。</p>
+<p>做了一次逐页审查，结论是：</p>
+<ul>
+<li>9 类 P0 结构性偏离、11 类 P1 组件缺失、8 类 P2 细节偏离；</li>
+<li>原型 <code>style.css</code> 里的 91 个结构类，只有颜色/间距变量被搬进了 <code>theme.css</code>；</li>
+<li><code>.btn</code>、<code>.card</code>、<code>.badge</code>、<code>.notice</code>、<code>.table-wrap</code>、<code>.tabs</code>、<code>.steps</code>、<code>.switch</code>、<code>.chip</code> 这些结构类，在第一版实现里<strong>从未落库</strong>，每个页面各写一份 scoped CSS；</li>
+<li>审计时 10 个页面共约 2000 行样式，等于把同一套组件重写了 10 遍。</li>
+</ul>
+<p>一句话：<strong>token 一致不等于看起来一致</strong>。偏差全部发生在 token 之上的组件层。</p>
+<h2 id="1-91-个结构类，只有变量被搬过来"><a href="#1-91-个结构类，只有变量被搬过来" class="headerlink" title="1. 91 个结构类，只有变量被搬过来"></a>1. 91 个结构类，只有变量被搬过来</h2><p>原型 CSS 分两层：</p>
+<ul>
+<li>变量层：<code>--bg</code>、<code>--surface</code>、<code>--accent</code>、<code>--radius-*</code>、<code>--space-*</code>；</li>
+<li>组件层：<code>.btn</code>、<code>.card</code>、<code>.badge</code>、<code>.notice</code>、<code>.tabs</code>、<code>.steps</code>……</li>
+</ul>
+<p>实现时把变量层改名搬进了 <code>theme.css</code>（<code>--bg</code> → <code>--color-canvas</code>，<code>--accent</code> → <code>--color-action</code>），取值逐项相同。组件层没搬，页面开发时各写各的：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/* 页面 A */</span></span><br><span class="line"><span class="selector-class">.space-card</span> &#123; <span class="attribute">border</span>: <span class="number">1px</span> solid <span class="built_in">var</span>(--color-border); <span class="attribute">border-radius</span>: <span class="number">12px</span>; ... &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">/* 页面 B */</span></span><br><span class="line"><span class="selector-class">.doc-card</span> &#123; <span class="attribute">border</span>: <span class="number">1px</span> solid <span class="built_in">var</span>(--color-border); <span class="attribute">border-radius</span>: <span class="number">12px</span>; ... &#125;</span><br></pre></td></tr></table></figure>
+
+<p>看起来只是重复，实际后果是：</p>
+<ul>
+<li>同一个「卡片」在不同页面的 padding、圆角、阴影、hover 不一致；</li>
+<li>改一次视觉要改 N 个文件，最后没人敢改；</li>
+<li>新页面继续复制旧页面的样式，偏差越滚越大。</li>
+</ul>
+<p>修复不是「把页面再调一遍」，而是先补组件层：新增 <code>styles/components.css</code>，把原型 91 个结构类里缺失的部分统一实现为 <code>bk-</code> 前缀（避免和既有 <code>.button</code>、<code>.status</code> 冲突），页面只写布局。</p>
+<p><code>.bk-btn</code>、<code>.bk-card</code>、<code>.bk-badge</code>、<code>.bk-notice</code>、<code>.bk-table-wrap</code>、<code>.bk-tabs</code>、<code>.bk-steps</code>、<code>.bk-switch</code>、<code>.bk-chip</code>、<code>.bk-empty</code>、<code>.bk-kpi</code>……一次补齐，取值逐项照抄原型，不自创数值。</p>
+<h2 id="2-「拿不到就静默替换」的三种降级"><a href="#2-「拿不到就静默替换」的三种降级" class="headerlink" title="2. 「拿不到就静默替换」的三种降级"></a>2. 「拿不到就静默替换」的三种降级</h2><p>审查里最典型的偏离，都不是「不会做」，而是「先让它能用」：</p>
+<table>
+<thead>
+<tr>
+<th>原型</th>
+<th>实现</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>导入页拖放区</td>
+<td>普通 <code>&lt;input type=&quot;file&quot;&gt;</code></td>
+<td>功能等价，视觉与交互不等价</td>
+</tr>
+<tr>
+<td>发布管理右侧抽屉</td>
+<td>内联卡片/通用弹窗</td>
+<td>页面重心、遮罩、层级全变</td>
+</tr>
+<tr>
+<td>统计页折线图</td>
+<td>数字格</td>
+<td>趋势信息丢失</td>
+</tr>
+</tbody></table>
+<p>这类替换的共性是：<strong>需求文档写的是「能导入」，实现交的是「能选文件」</strong>。验收时功能通过，视觉评审时才发现整页骨架不对。</p>
+<p>后来补了图表、聊天布局和导入页的虚线拖放区视觉；发布详情仍是通用对话框，没有变成原型里的右侧抽屉。更麻烦的是，拖放区也只补到「看起来像」：仍走文件选择器，没有处理 <code>drop</code> 事件。这类「结构对齐、交互没跟上」的差距，比完全没做更难发现。</p>
+<h2 id="3-修复顺序：先组件层，再逐页量几何"><a href="#3-修复顺序：先组件层，再逐页量几何" class="headerlink" title="3. 修复顺序：先组件层，再逐页量几何"></a>3. 修复顺序：先组件层，再逐页量几何</h2><p>第一轮修复按这个顺序：</p>
+<ol>
+<li>把原型结构类落成 <code>components.css</code>；</li>
+<li>补缺失 token（<code>--text-2xl/3xl</code>、<code>--radius-sm/md/lg</code>、<code>--elev-*</code>、<code>--motion-*</code>、<code>--tracking-display</code>）；</li>
+<li>重做全局框架（顶栏、品牌、用户区）；</li>
+<li>按页替换结构：工作台 KPI、AI 助手聊天布局、统计图表；导入页补了虚线拖放区视觉，发布详情暂保持通用对话框；</li>
+<li>逐页与原型做 DOM/几何比对。</li>
+</ol>
+<p>第三轮开始不再「凭印象调」，而是把当时 9 个页面在 1440px 下逐页量：卡片 x/宽/高、栅格列宽、列头文案。比如回答模板页，量出列表应为 <code>x=260 / w=760</code>、编辑器 <code>x=1036 / w=380</code>，按差值修完后与原型完全一致；统计页把排行与空间指标改成 <code>2fr + 1fr</code> 双列，页面总高从 1920 降到 900。</p>
+<p>这一步的关键不是「像素级还原」，而是<strong>把「看起来差不多」变成可复现的数字</strong>。没有量之前，每个人对「差不多」的定义都不一样。</p>
+<p>当然也有做不到的：当时后端没有「部门」字段，就不显示部门；没有「导入时间」，就不渲染该列；没有全量用户排行数据，就不虚构排行。<strong>还原不等于编数据。</strong></p>
+<h2 id="4-动效：加个-keyframes-不等于有退场"><a href="#4-动效：加个-keyframes-不等于有退场" class="headerlink" title="4. 动效：加个 keyframes 不等于有退场"></a>4. 动效：加个 keyframes 不等于有退场</h2><p>弹窗和抽屉原来只有 CSS <code>@keyframes</code> 的进场动画。关闭时父级 <code>v-if=&quot;false&quot;</code> 直接把节点卸载，退场根本没有机会播。</p>
+<p>这不是「动画时长没调好」，是生命周期问题：<strong>决定节点去留的是调用方，组件内部拿不到退场时机。</strong></p>
+<p>修法是加一层 <code>&lt;Transition :css=&quot;false&quot; @leave&gt;</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&lt;Transition :css=&quot;false&quot; @leave=&quot;handleLeave&quot;&gt;</span><br><span class="line">  &lt;slot /&gt;</span><br><span class="line">&lt;/Transition&gt;</span><br></pre></td></tr></table></figure>
+
+<p><code>@leave</code> 里用 motion-v 播「遮罩淡出 + 面板收起」，按固定时长收尾后再放行移除。这样：</p>
+<ul>
+<li>用户点 X、取消、点遮罩、按 Esc，有退场；</li>
+<li>保存成功后父级直接 <code>v-if=false</code> 的程序化关闭，也走同一条路径；</li>
+<li>当时 14 处浮层挂载点不用改 <code>v-if</code>、props、插槽，只包一层。</li>
+</ul>
+<p>下拉菜单更麻烦，因为它自己管理显隐，而且用了原生 <code>popover</code>：</p>
+<ul>
+<li>收起时不能立刻 <code>hidePopover()</code>，否则动画还没开始节点就没了；必须等动画播完再隐藏、卸载；</li>
+<li>原来任何滚动都会把面板收起。浏览器把触发器滚入视野、键盘聚焦、动画引起的滚动，都会误关刚打开的面板。改成滚动时<strong>重新贴合触发器</strong>：重算上下方向、宽度、可用高度；只有触发器整个离开视口才收起。</li>
+</ul>
+<p>还有一个后续才会咬人的细节：motion-v 动画结束后会在面板上保留内联 <code>transform: matrix(1,0,0,1,0,0)</code>。这会让面板常驻一个层叠上下文/包含块；如果以后在面板内部放 <code>position: fixed</code> 元素，定位会相对面板而不是视口。当前代码没有这种用法，但值得写进注释。</p>
+<h2 id="5-两个-CSS-细节"><a href="#5-两个-CSS-细节" class="headerlink" title="5. 两个 CSS 细节"></a>5. 两个 CSS 细节</h2><p><strong>非 scoped 样式里的 <code>:deep()</code> 会被浏览器丢弃。</strong></p>
+<p>回答模板编辑器有一段 <code>&lt;style&gt;</code> 没加 <code>scoped</code>，却写了 <code>:deep(.tiptap) &#123; padding: ... &#125;</code>。浏览器不认识 <code>:deep()</code>，整条规则被丢弃，结构化编辑器的 padding、段间距、占位符样式实际都没生效。改成普通后代选择器即可。</p>
+<p>这类问题不会报错，构建也通过，只有量计算样式才会发现「写了但没生效」。</p>
+<p><strong><code>grid-template-columns</code> 的过渡各浏览器不一致。</strong></p>
+<p>侧栏折叠时，原实现试图对 <code>grid-template-columns</code> 做过渡。改成：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.app-shell</span> &#123;</span><br><span class="line">  grid-template-<span class="attribute">columns</span>: auto <span class="number">1</span>fr;</span><br><span class="line">&#125;</span><br><span class="line"><span class="selector-class">.sidebar</span> &#123;</span><br><span class="line">  <span class="attribute">width</span>: <span class="built_in">var</span>(--sidebar-width);</span><br><span class="line">  <span class="attribute">transition</span>: width <span class="built_in">var</span>(--motion-fast) <span class="built_in">var</span>(--ease-standard);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>只对侧栏 <code>width</code> 做过渡，主区宽度跟着列宽每帧让位，不用插值 <code>grid-template-columns</code>。跨浏览器更稳。</p>
+<h2 id="自检清单"><a href="#自检清单" class="headerlink" title="自检清单"></a>自检清单</h2><ul>
+<li><input disabled="" type="checkbox"> 原型的结构类是否落成了共享组件，而不是每页复制？</li>
+<li><input disabled="" type="checkbox"> 同一角色（卡片/按钮/徽标/提示）是否只有一个实现？</li>
+<li><input disabled="" type="checkbox"> 是否存在「功能等价、结构不等价」的静默替换？</li>
+<li><input disabled="" type="checkbox"> 关闭浮层时，退场动画是否真的播了？程序化关闭呢？</li>
+<li><input disabled="" type="checkbox"> 下拉/弹层遇到滚动，是重新定位还是直接关闭？</li>
+<li><input disabled="" type="checkbox"> 非 scoped 样式里是否误用了 <code>:deep()</code>？</li>
+<li><input disabled="" type="checkbox"> 是否做了几何比对，而不是凭印象说「差不多」？</li>
+<li><input disabled="" type="checkbox"> 后端没有的数据，是否选择了不显示，而不是编造？</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>前端还原的难点不在 CSS 技巧，而在「组件层有没有落库」。组件层欠账时，每个页面都在重新发明同一个按钮；等你想统一，已经有两千行样式等着了。</p>
+<blockquote>
+<p>系列其他篇见 <a href="/web-blog/knowledge-base/">系列索引</a>。</p>
+</blockquote>
+</div>
+    <section class="article-share" aria-label="分享文章" data-od-id="article-share">
+      <p>如果觉得有用，欢迎转发。</p>
+      <button type="button" id="article-share-button" data-od-id="share-button">复制文章链接</button>
+      <span class="article-share-status" role="status" id="article-share-status"></span>
+    </section>
+    <script>
+      (() => {
+        const button = document.getElementById('article-share-button');
+        const status = document.getElementById('article-share-status');
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            status.textContent = '文章链接已复制';
+          } catch {
+            status.textContent = '无法自动复制，请从地址栏复制文章链接';
+          }
+        });
+      })();
+    </script>
+    
+      <footer class="post-tags" aria-label="文章标签">
+        <a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E5%89%8D%E7%AB%AF/">前端</a><a href="/web-blog/tags/%E8%AE%BE%E8%AE%A1%E8%BF%98%E5%8E%9F/">设计还原</a><a href="/web-blog/tags/CSS/">CSS</a>
+      </footer>
+    
+    <nav class="post-navigation" aria-label="文章导航">
+      <a href="/web-blog/2026/11/30/06-ci-gates/"><span>上一篇</span><b>CI 绿了，产物却没上传：分支保护与 main/master 的连环坑</b></a>
+      <a class="next" href="/web-blog/2026/11/30/04-sse-streaming-boundaries/"><span>下一篇</span><b>逐字显示做完了，首字还是要等 12 秒：SSE 流式的五个边界</b></a>
+    </nav>
+  </article>
+  <aside class="post-rail" aria-label="文章信息">
+    <p class="section-label">相关信息</p>
+    <div><strong>专题</strong><a href="/web-blog/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a></div>
+    <div><strong>标签</strong><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E5%89%8D%E7%AB%AF/">前端</a><a href="/web-blog/tags/%E8%AE%BE%E8%AE%A1%E8%BF%98%E5%8E%9F/">设计还原</a><a href="/web-blog/tags/CSS/">CSS</a></div>
+  </aside>
+</main>
+
+
+    <footer class="shell footer">
+      <span>2021 - 2026 &copy; LC</span>
+      <span>真实项目的研究记录</span>
+      <a href="/web-blog/atom.xml">RSS</a>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" data-search-url="/web-blog/search.xml">
+      <div class="search-dialog__bar">
+        <label for="site-search">搜索笔记</label>
+        <button class="dialog-close" aria-label="关闭搜索" type="button">关闭</button>
+      </div>
+      <input id="site-search" type="search" autocomplete="off" placeholder="输入文章标题、主题或关键词" />
+      <div class="search-results" aria-live="polite"></div>
+    </dialog>
+
+    <script src="/web-blog/js/site.js"></script>
+  </body>
+</html>

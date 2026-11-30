@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="私有仓库无分支保护；required check 是 job 名；改名后产物条件失效。CI 门禁的连环坑。" />
+    <title>CI 绿了，产物却没上传：分支保护与 main/master 的连环坑 | 前端技术笔记</title>
+    <link rel="alternate" href="/web-blog/atom.xml" title="前端技术笔记" type="application/atom+xml" />
+    <link rel="stylesheet" href="/web-blog/css/main.css" />
+  <meta name="generator" content="Hexo 5.4.0"></head>
+  <body>
+    <header class="site-header shell">
+      <a class="wordmark" href="/web-blog/" aria-label="前端技术笔记 首页">LC <span>/</span> NOTES</a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="/web-blog/">笔记</a>
+        <a href="/web-blog/categories/">专题</a>
+        <a href="/web-blog/knowledge-base/">系列</a>
+        <a href="/web-blog/about/">关于</a>
+        <a href="/web-blog/archives/">归档</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="打开菜单" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <button class="search-button" aria-controls="search-dialog" aria-label="搜索文章" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    
+<main class="shell post-shell magazine-post" data-od-id="article-layout">
+  <aside class="post-toc" aria-label="文章目录">
+    <p class="section-label">本文目录</p>
+    <ol class="toc-list"><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="toc-list-text">先说结论</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E4%B8%80%EF%BC%9A%E7%A7%81%E6%9C%89%E4%BB%93%E5%BA%93%E4%B8%8D%E6%94%AF%E6%8C%81%E5%88%86%E6%94%AF%E4%BF%9D%E6%8A%A4"><span class="toc-list-text">坑一：私有仓库不支持分支保护</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E4%BA%8C%EF%BC%9Arequired-checks-%E7%9A%84-ID-%E6%98%AF-job-%E5%90%8D"><span class="toc-list-text">坑二：required checks 的 ID 是 job 名</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E4%B8%89%EF%BC%9Aenforce-admins-%E4%B9%8B%E5%90%8E%EF%BC%8C%E7%9B%B4%E6%8E%A8%E4%B9%9F%E4%BC%9A%E8%A2%AB%E6%8B%92"><span class="toc-list-text">坑三：enforce_admins 之后，直推也会被拒</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E5%9B%9B%EF%BC%9A%E9%A6%96%E8%B7%91%E7%BA%A2%E7%81%AF%EF%BC%8C%E6%98%AF%E7%94%A8%E4%BE%8B%E8%90%BD%E5%90%8E%E4%BA%8E%E5%AE%9E%E7%8E%B0"><span class="toc-list-text">坑四：首跑红灯，是用例落后于实现</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E4%BA%94%EF%BC%9AActions-%E7%89%88%E6%9C%AC%E4%B8%8E-E2E-%E7%9A%84%E8%BE%B9%E7%95%8C"><span class="toc-list-text">坑五：Actions 版本与 E2E 的边界</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%BD%A9%E8%9B%8B%EF%BC%9A%E5%B7%A5%E4%BD%9C%E6%B5%81%E8%BF%98%E5%9C%A8%E6%89%BE-main"><span class="toc-list-text">彩蛋：工作流还在找 main</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E4%B8%8A%E7%BA%BF%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95"><span class="toc-list-text">上线检查清单</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-list-text">最后</span></a></li></ol>
+  </aside>
+  <article class="post-content" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <header class="post-header">
+      <p class="section-label">知识库</p>
+      <h1 itemprop="headline">CI 绿了，产物却没上传：分支保护与 main/master 的连环坑</h1>
+      <div class="metadata"><span>2026-11-30</span><span>4 分钟阅读</span><span>更新于 2026-11-30</span></div>
+      <p class="post-lede">私有仓库无分支保护；required check 是 job 名；改名后产物条件失效。CI 门禁的连环坑。</p>
+    </header>
+    <div class="prose" itemprop="articleBody" data-od-id="article-content"><blockquote>
+<p>「不报错的坑」系列第 6 篇。项目背景：政策问答知识库的代码仓库。前五篇在代码里，这篇在流程里：CI 门禁不是打开一个开关，而是仓库权限、分支保护、工作流三者对齐。</p>
+</blockquote>
+<h2 id="先说结论"><a href="#先说结论" class="headerlink" title="先说结论"></a>先说结论</h2><p>给一个单人维护的仓库接 GitHub Actions，最容易犯的错是「以为配了 workflow 就有门禁」。实际要过三层：</p>
+<ol>
+<li>仓库套餐是否支持分支保护；</li>
+<li>required checks 的名字是否和 job 对得上；</li>
+<li>工作流里的分支名是否和默认分支一致。</li>
+</ol>
+<p>我们在这三层各踩了一次。最后一次最安静：<strong>CI 全绿，构建也成功，产物却没有上传</strong>。</p>
+<h2 id="坑一：私有仓库不支持分支保护"><a href="#坑一：私有仓库不支持分支保护" class="headerlink" title="坑一：私有仓库不支持分支保护"></a>坑一：私有仓库不支持分支保护</h2><p>仓库一开始是 private。想开「合并前必须通过检查」，结果分支保护和 Rulesets 两种 API 都返回 403（当时的 GitHub Free 套餐）：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Upgrade to GitHub Pro or make this repository public</span><br></pre></td></tr></table></figure>
+
+<p>按当时的套餐规则，GitHub Free 的私有仓库不提供分支保护。要拿到门禁能力，只有两条路：升级套餐，或把仓库转为 public。</p>
+<p>我们选了后者。公开前做了一轮 HEAD 级脱敏：</p>
+<ul>
+<li>文档里的本机数据库用户名改成 <code>your_db_user</code>；</li>
+<li>E2E 证据里的绝对路径改成 <code>&lt;repo&gt;</code>，逐行保持合法 JSON；</li>
+<li>原型 mock 里的真实姓名、邮箱改成虚构示例；</li>
+<li><code>git grep</code> 复核，确认当前树里没有真实姓名、本机用户名和 <code>/Users/</code> 路径。</li>
+</ul>
+<p>无论如何，更稳妥的做法是从第一次提交起就不把密钥、真实数据、本机路径写进仓库；「以后开源再清理」的代价比想象中大。</p>
+<h2 id="坑二：required-checks-的-ID-是-job-名"><a href="#坑二：required-checks-的-ID-是-job-名" class="headerlink" title="坑二：required checks 的 ID 是 job 名"></a>坑二：required checks 的 ID 是 job 名</h2><p>分支保护里勾选的状态检查，context 就是 workflow 里的 job <code>name</code>：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">jobs:</span></span><br><span class="line">  <span class="attr">quality:</span></span><br><span class="line">    <span class="attr">name:</span> <span class="string">质量门禁</span> <span class="string">+</span> <span class="string">打包</span></span><br></pre></td></tr></table></figure>
+
+<p>保护规则里填的是 <code>质量门禁 + 打包</code>、<code>质量门禁 + 构建</code>。这两个字符串一旦改名，PR 会永远停在「等待未出现的检查」——不是失败，是<strong>一直等</strong>。</p>
+<p>我们后来把这条写进了维护说明：<strong>改 job 名必须同步改分支保护规则。</strong> 反过来，新增 job 如果也想作为门禁，要先把名字加进 required checks，否则它红了也不拦合并。</p>
+<p>另外，单人仓库没有开「必须人工 review」：自己给自己 review 会卡死合并。门禁只依赖状态检查，这是有意的取舍，不是漏配。</p>
+<h2 id="坑三：enforce-admins-之后，直推也会被拒"><a href="#坑三：enforce-admins-之后，直推也会被拒" class="headerlink" title="坑三：enforce_admins 之后，直推也会被拒"></a>坑三：<code>enforce_admins</code> 之后，直推也会被拒</h2><p>保护规则默认可能允许管理员绕过。我们打开了 <code>enforce_admins=true</code>，然后拿一个探针提交直推 <code>master</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">remote: error: GH006: Protected branch update failed for refs/heads/master.</span><br><span class="line">remote: - 2 of 2 required status checks are expected.</span><br><span class="line">! [remote rejected] HEAD -&gt; master (protected branch hook declined)</span><br></pre></td></tr></table></figure>
+
+<p>这正是想要的效果：管理员也必须走 PR。流程固定为：</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">git checkout -b feat/xxx</span><br><span class="line">git commit -am <span class="string">&quot;feat: ...&quot;</span></span><br><span class="line">git push -u origin feat/xxx</span><br><span class="line">gh pr create --fill</span><br><span class="line"><span class="comment"># 等两条检查变绿</span></span><br><span class="line">gh pr merge --squash --delete-branch</span><br></pre></td></tr></table></figure>
+
+<p>应急直推只能临时把 <code>enforce_admins</code> 置回 false，推完恢复，并记录原因。这个口子必须写清楚，否则下次有人为了快，会悄悄关掉保护。</p>
+<h2 id="坑四：首跑红灯，是用例落后于实现"><a href="#坑四：首跑红灯，是用例落后于实现" class="headerlink" title="坑四：首跑红灯，是用例落后于实现"></a>坑四：首跑红灯，是用例落后于实现</h2><p>CI 第一次跑，后端红在 <code>PublishingAndWithdrawalIT:312</code>：</p>
+<ul>
+<li>用例期望：撤掉管理员的空间成员关系后，引用详情返回 404；</li>
+<li>实际：返回 200。</li>
+</ul>
+<p>第一反应是「代码有 bug」。只读核对后发现，<code>QuestionRepository.paragraphStillAuthorized</code> 里对 <code>SYSTEM_ADMIN</code> 有显式放行，用例自己的注释也写着「检索已按管理员口径放开」，而且这个已知失败早就记录在变更文档里。</p>
+<p>也就是说：<strong>是用例断言落后于实现，不是代码 bug。</strong></p>
+<p>CI 作为门禁，必须让用例反映当前语义。处理方式是：</p>
+<ol>
+<li>管理员段落改为按「放行」断言：撤权/加回两种状态下，引用预览、原件、空间检索都应为 200；</li>
+<li>新增普通成员对照场景：成员在时 200，删除成员关系后预览/原件 404，段落变 <code>MASKED</code>；</li>
+<li>补两个测试辅助方法 <code>grantMembership</code> / <code>revokeMembership</code>，满足 <code>granted_by</code> 非空约束。</li>
+</ol>
+<p>当时改完 128 项全过。这件事的价值不是「修了一个红灯」，而是逼团队明确：<strong>这条用例到底在保护哪个产品语义。</strong> 如果语义要改，代码和用例一起改；如果语义不改，用例必须跟上。</p>
+<h2 id="坑五：Actions-版本与-E2E-的边界"><a href="#坑五：Actions-版本与-E2E-的边界" class="headerlink" title="坑五：Actions 版本与 E2E 的边界"></a>坑五：Actions 版本与 E2E 的边界</h2><p>首跑日志提示 Node 20 已弃用，于是统一升级到当时的最新主版本：</p>
+<ul>
+<li><code>actions/checkout@v7</code></li>
+<li><code>actions/setup-java@v6</code></li>
+<li><code>actions/setup-node@v7</code></li>
+<li><code>actions/upload-artifact@v7</code></li>
+</ul>
+<p>升级后后端 CI 1 分 30 秒、前端 1 分 12 秒，日志里不再有弃用提示。</p>
+<p>E2E 没有进流水线，原因是硬依赖：</p>
+<ul>
+<li>本机 <code>initdb</code> / <code>postgres</code> / <code>psql</code>；</li>
+<li>本机 Chrome；</li>
+<li>隔离栈里用 <code>mvn -o</code> 离线构建后端。</li>
+</ul>
+<p>直接搬到托管 runner 上会失败。要纳入，得先把离线构建改成带缓存，再另开一个 workflow。<strong>不是所有本地能跑的测试都该塞进 CI；先解决环境依赖，再谈门禁。</strong></p>
+<h2 id="彩蛋：工作流还在找-main"><a href="#彩蛋：工作流还在找-main" class="headerlink" title="彩蛋：工作流还在找 main"></a>彩蛋：工作流还在找 <code>main</code></h2><p>这是写这篇文章时重新核对代码发现的，也是标题的由来。</p>
+<p>默认分支从 <code>main</code> 改成了 <code>master</code>，workflow 的触发已经改了：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">on:</span></span><br><span class="line">  <span class="attr">push:</span></span><br><span class="line">    <span class="attr">branches:</span> [<span class="string">master</span>]</span><br></pre></td></tr></table></figure>
+
+<p>但产物上传的条件当时还是旧的：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">name:</span> <span class="string">上传</span> <span class="string">jar（仅</span> <span class="string">main）</span></span><br><span class="line">  <span class="attr">if:</span> <span class="string">github.event_name</span> <span class="string">==</span> <span class="string">&#x27;push&#x27;</span> <span class="string">&amp;&amp;</span> <span class="string">github.ref</span> <span class="string">==</span> <span class="string">&#x27;refs/heads/main&#x27;</span></span><br><span class="line">  <span class="attr">uses:</span> <span class="string">actions/upload-artifact@v7</span></span><br></pre></td></tr></table></figure>
+
+<p>push 到 <code>master</code> 时，<code>github.ref</code> 是 <code>refs/heads/master</code>，条件永远为 false。于是：</p>
+<ul>
+<li>CI 绿；</li>
+<li>构建成功；</li>
+<li>产物<strong>静默不上传</strong>；</li>
+<li>没有任何报错，因为「跳过上传」是合法结果。</li>
+</ul>
+<p>注释和 step 名也还写着「仅 main」。之前验证过的 <code>backend-jar-8dcc048</code>、<code>frontend-dist-8dcc048</code> 是在改名之前跑出来的，改名之后没有新的产物。</p>
+<p>写完这篇后，这个条件已经改成按仓库默认分支判断，并补了变更记录；下面保留当时的写法与修复。修复本身只是一行：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 当时</span></span><br><span class="line"><span class="attr">if:</span> <span class="string">github.event_name</span> <span class="string">==</span> <span class="string">&#x27;push&#x27;</span> <span class="string">&amp;&amp;</span> <span class="string">github.ref</span> <span class="string">==</span> <span class="string">&#x27;refs/heads/main&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 修复后：不再写死分支名</span></span><br><span class="line"><span class="attr">if:</span> <span class="string">github.event_name</span> <span class="string">==</span> <span class="string">&#x27;push&#x27;</span> <span class="string">&amp;&amp;</span> <span class="string">github.ref_name</span> <span class="string">==</span> <span class="string">github.event.repository.default_branch</span></span><br></pre></td></tr></table></figure>
+
+<p>但它说明了一件事：<strong>CI 的「绿」只代表跑过的步骤成功，不代表你以为会发生的步骤真的发生了。</strong> 产物、缓存、部署这类「成功时才有副作用」的步骤，要有独立的验收：下载一次 artifact，或者检查它的存在。</p>
+<h2 id="上线检查清单"><a href="#上线检查清单" class="headerlink" title="上线检查清单"></a>上线检查清单</h2><ul>
+<li><input disabled="" type="checkbox"> 仓库套餐是否支持分支保护？不支持时，是升级还是转 public？</li>
+<li><input disabled="" type="checkbox"> 转 public 前是否做了全历史扫描？只清 HEAD 不够。</li>
+<li><input disabled="" type="checkbox"> required checks 的 context 是否与 job 名完全一致？</li>
+<li><input disabled="" type="checkbox"> 改 job 名/默认分支后，是否同步改了保护规则和工作流条件？</li>
+<li><input disabled="" type="checkbox"> <code>enforce_admins</code> 是否开启？应急直推的口子是否有记录？</li>
+<li><input disabled="" type="checkbox"> 首跑红灯时，先判断「用例落后」还是「代码 bug」，不要直接改实现。</li>
+<li><input disabled="" type="checkbox"> Actions 是否还有 Node 20 弃用提示？</li>
+<li><input disabled="" type="checkbox"> E2E 进 CI 的前置依赖是否真的能在 runner 上满足？</li>
+<li><input disabled="" type="checkbox"> 产物/缓存/部署步骤是否有独立的「存在性」验收？</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>CI 门禁的价值不是「多跑几条命令」，而是把「我们认为的规则」变成「合并时必须满足的条件」。规则写错时，它不会报错，只会安静地放行——和这个系列前面几篇的坑一样。</p>
+<blockquote>
+<p>系列其他篇见 <a href="/web-blog/knowledge-base/">系列索引</a>。</p>
+</blockquote>
+</div>
+    <section class="article-share" aria-label="分享文章" data-od-id="article-share">
+      <p>如果觉得有用，欢迎转发。</p>
+      <button type="button" id="article-share-button" data-od-id="share-button">复制文章链接</button>
+      <span class="article-share-status" role="status" id="article-share-status"></span>
+    </section>
+    <script>
+      (() => {
+        const button = document.getElementById('article-share-button');
+        const status = document.getElementById('article-share-status');
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            status.textContent = '文章链接已复制';
+          } catch {
+            status.textContent = '无法自动复制，请从地址栏复制文章链接';
+          }
+        });
+      })();
+    </script>
+    
+      <footer class="post-tags" aria-label="文章标签">
+        <a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/CI-CD/">CI/CD</a><a href="/web-blog/tags/GitHub-Actions/">GitHub Actions</a><a href="/web-blog/tags/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/">工程实践</a>
+      </footer>
+    
+    <nav class="post-navigation" aria-label="文章导航">
+      <a href="/web-blog/2026/11/30/07-withdrawal-and-history/"><span>上一篇</span><b>撤回一份文档后，历史回答该不该消失？</b></a>
+      <a class="next" href="/web-blog/2026/11/30/05-frontend-component-debt/"><span>下一篇</span><b>首轮审查：91 个组件类没落库，十个页面各写一套 CSS</b></a>
+    </nav>
+  </article>
+  <aside class="post-rail" aria-label="文章信息">
+    <p class="section-label">相关信息</p>
+    <div><strong>专题</strong><a href="/web-blog/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a></div>
+    <div><strong>标签</strong><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/CI-CD/">CI/CD</a><a href="/web-blog/tags/GitHub-Actions/">GitHub Actions</a><a href="/web-blog/tags/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/">工程实践</a></div>
+  </aside>
+</main>
+
+
+    <footer class="shell footer">
+      <span>2021 - 2026 &copy; LC</span>
+      <span>真实项目的研究记录</span>
+      <a href="/web-blog/atom.xml">RSS</a>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" data-search-url="/web-blog/search.xml">
+      <div class="search-dialog__bar">
+        <label for="site-search">搜索笔记</label>
+        <button class="dialog-close" aria-label="关闭搜索" type="button">关闭</button>
+      </div>
+      <input id="site-search" type="search" autocomplete="off" placeholder="输入文章标题、主题或关键词" />
+      <div class="search-results" aria-live="polite"></div>
+    </dialog>
+
+    <script src="/web-blog/js/site.js"></script>
+  </body>
+</html>

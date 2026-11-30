@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="流式解包做不了压缩比；scan_state=CLEAN 被解析跳过；批量审核必须整体回滚。" />
+    <title>数据清洗管线：三个「复用现有链路」的隐藏分支 | 前端技术笔记</title>
+    <link rel="alternate" href="/web-blog/atom.xml" title="前端技术笔记" type="application/atom+xml" />
+    <link rel="stylesheet" href="/web-blog/css/main.css" />
+  <meta name="generator" content="Hexo 5.4.0"></head>
+  <body>
+    <header class="site-header shell">
+      <a class="wordmark" href="/web-blog/" aria-label="前端技术笔记 首页">LC <span>/</span> NOTES</a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="/web-blog/">笔记</a>
+        <a href="/web-blog/categories/">专题</a>
+        <a href="/web-blog/knowledge-base/">系列</a>
+        <a href="/web-blog/about/">关于</a>
+        <a href="/web-blog/archives/">归档</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="打开菜单" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <button class="search-button" aria-controls="search-dialog" aria-label="搜索文章" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    
+<main class="shell post-shell magazine-post" data-od-id="article-layout">
+  <aside class="post-toc" aria-label="文章目录">
+    <p class="section-label">本文目录</p>
+    <ol class="toc-list"><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="toc-list-text">先说结论</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#1-%E5%8E%8B%E7%BC%A9%E5%8C%85%EF%BC%9AZipInputStream-%E5%81%9A%E4%B8%8D%E4%BA%86%E5%8E%8B%E7%BC%A9%E6%AF%94%E4%BF%9D%E6%8A%A4"><span class="toc-list-text">1. 压缩包：ZipInputStream 做不了压缩比保护</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#2-scan-state-CLEAN-%E7%9A%84%E8%AF%AD%E4%B9%89%E4%B8%8D%E6%98%AF%E3%80%8C%E5%8F%AF%E4%BB%A5%E8%A7%A3%E6%9E%90%E3%80%8D"><span class="toc-list-text">2. scan_state&#x3D;CLEAN 的语义不是「可以解析」</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#3-%E6%89%B9%E9%87%8F%E5%AE%A1%E6%A0%B8%E4%B8%8D%E8%83%BD%E3%80%8C%E9%83%A8%E5%88%86%E6%88%90%E5%8A%9F%E3%80%8D"><span class="toc-list-text">3. 批量审核不能「部分成功」</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#4-worker-%E9%87%8D%E8%B7%91%EF%BC%9A%E5%85%88%E6%B8%85%E5%9C%BA%EF%BC%8C%E5%86%8D%E6%8F%90%E4%BA%A4"><span class="toc-list-text">4. worker 重跑：先清场，再提交</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#5-%E6%A8%A1%E5%9E%8B%E6%89%93%E5%88%86%E5%A4%B1%E8%B4%A5%E5%BC%80%E6%94%BE%EF%BC%8C%E4%BD%86%E5%BF%85%E9%A1%BB%E5%8F%AF%E8%A7%81"><span class="toc-list-text">5. 模型打分失败开放，但必须可见</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#6-%E5%89%8D%E7%AB%AF%E4%B8%A4%E4%B8%AA%E5%B0%8F%E5%9D%91"><span class="toc-list-text">6. 前端两个小坑</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95"><span class="toc-list-text">自检清单</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-list-text">最后</span></a></li></ol>
+  </aside>
+  <article class="post-content" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <header class="post-header">
+      <p class="section-label">知识库</p>
+      <h1 itemprop="headline">数据清洗管线：三个「复用现有链路」的隐藏分支</h1>
+      <div class="metadata"><span>2026-11-30</span><span>4 分钟阅读</span><span>更新于 2026-11-30</span></div>
+      <p class="post-lede">流式解包做不了压缩比；scan_state=CLEAN 被解析跳过；批量审核必须整体回滚。</p>
+    </header>
+    <div class="prose" itemprop="articleBody" data-od-id="article-content"><blockquote>
+<p>「不报错的坑」系列第 8 篇。项目背景：政策问答知识库，文档审核发布后才可检索。这篇讲数据清洗：它看起来是一个独立后台，真正难的是复用导入、解析和草稿链路。</p>
+</blockquote>
+<h2 id="先说结论"><a href="#先说结论" class="headerlink" title="先说结论"></a>先说结论</h2><p>数据清洗的流程是：</p>
+<blockquote>
+<p>上传文件夹/压缩包 → 清洗成条目 → 管理员审核 → 流转成 Markdown 文档 → 走现有发布审核</p>
+</blockquote>
+<p>看起来是一个独立模块，实际上大半代码都在复用既有链路：解析 worker、文档版本、空间草稿、发布审核。<strong>坑也都在复用上。</strong></p>
+<p>这篇记三个隐藏分支，外加三个工程边界。</p>
+<h2 id="1-压缩包：ZipInputStream-做不了压缩比保护"><a href="#1-压缩包：ZipInputStream-做不了压缩比保护" class="headerlink" title="1. 压缩包：ZipInputStream 做不了压缩比保护"></a>1. 压缩包：<code>ZipInputStream</code> 做不了压缩比保护</h2><p>最初想用流式解包，边读边算大小。问题是：<code>ZipInputStream</code> 在读到条目内容之前，拿不到可靠的「解压后大小」和「压缩后大小」，压缩比保护形同虚设。</p>
+<p>改成先落临时文件，再用 <code>ZipFile</code> 读中心目录：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Path temporary = Files.createTempFile(<span class="string">&quot;aiqa-cleaning-&quot;</span>, <span class="string">&quot;.zip&quot;</span>);</span><br><span class="line">Files.write(temporary, archive);</span><br><span class="line"><span class="keyword">return</span> read(<span class="keyword">new</span> ZipFile(temporary.toFile(), StandardCharsets.UTF_8));</span><br></pre></td></tr></table></figure>
+
+<p>中心目录里 <code>getSize()</code> / <code>getCompressedSize()</code> 是可用的，才能做这些检查：</p>
+<table>
+<thead>
+<tr>
+<th>限制</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>条目总数</td>
+<td>2000</td>
+</tr>
+<tr>
+<td>单条目解压后</td>
+<td>10 MB</td>
+</tr>
+<tr>
+<td>全部条目解压后</td>
+<td>200 MB</td>
+</tr>
+<tr>
+<td>压缩比</td>
+<td>超过 100 倍且解压后超过 1 MB 拒绝</td>
+</tr>
+<tr>
+<td>路径长度</td>
+<td>512 字符</td>
+</tr>
+</tbody></table>
+<p>路径归一化也要做：反斜杠转正斜杠、拒绝绝对路径、盘符、<code>..</code>、控制字符。任一限制触发，<strong>整个压缩包拒绝</strong>，不做「部分解出」。</p>
+<p>加密包、损坏包、截断包统一按 <code>ARCHIVE_UNREADABLE</code> 拒绝，而不是静默跳过。理由很简单：清洗结果要进审核和发布链路，半套数据比没有数据更危险。</p>
+<h2 id="2-scan-state-CLEAN-的语义不是「可以解析」"><a href="#2-scan-state-CLEAN-的语义不是「可以解析」" class="headerlink" title="2. scan_state=CLEAN 的语义不是「可以解析」"></a>2. <code>scan_state=CLEAN</code> 的语义不是「可以解析」</h2><p>流转生成的文档要接入现有解析链路。我们一开始按「自产内容，肯定是干净的」写了 <code>scan_state=CLEAN</code>。</p>
+<p>结果正文永远为空。</p>
+<p>因为解析 worker 里有一行：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (<span class="string">&quot;CLEAN&quot;</span>.equals(row.scanState()) || <span class="string">&quot;REJECTED&quot;</span>.equals(row.scanState())) &#123;</span><br><span class="line">  <span class="keyword">return</span> () -&gt; &#123;&#125;;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>CLEAN</code> 在这个系统里的含义是「文件安全扫描已完成」，不是「正文可以跳过解析」。导入链路的文档写的是 <code>PENDING</code>，扫描完成后由安全流程改状态；生成文档没有经过文件扫描，应该沿用 <code>PENDING</code>，让解析 worker 正常切块。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 自产正文不经过文件扫描；与导入链路一致用 PENDING，</span></span><br><span class="line"><span class="comment">// 否则解析 worker 会按「扫描已完成」跳过切块。</span></span><br><span class="line"><span class="string">&quot;PENDING&quot;</span>,</span><br></pre></td></tr></table></figure>
+
+<p>测试里因此专门断言：流转后 <code>document_version.media_type=text/markdown</code>、<code>document_chunk</code> 有切块、空间草稿里有该版本。否则「流转成功」只是一个空壳。</p>
+<p>这是复用链路最典型的坑：<strong>字段名看起来能自解释，实际语义只在原链路里成立。</strong></p>
+<h2 id="3-批量审核不能「部分成功」"><a href="#3-批量审核不能「部分成功」" class="headerlink" title="3. 批量审核不能「部分成功」"></a>3. 批量审核不能「部分成功」</h2><p>批量通过/驳回看起来只是循环更新，但必须整体成功或整体失败：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">int</span> updated = repository.review(itemIds, status, user.id(), text);</span><br><span class="line"><span class="keyword">if</span> (updated != itemIds.size()) &#123;</span><br><span class="line">  <span class="keyword">throw</span> <span class="keyword">new</span> ApiException(ErrorCode.STATE_CONFLICT, HttpStatus.CONFLICT,</span><br><span class="line">      <span class="string">&quot;条目状态已变化，请刷新后重试&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>更新条件只命中仍为 <code>PENDING_REVIEW</code> 的条目。只要有一条已被别人审核、或已流转，实际更新数就对不上，整个事务回滚并返回 409。</p>
+<p>不这么做会怎样？</p>
+<ul>
+<li>页面上 10 条都勾选了，实际只通过 7 条；</li>
+<li>前端以为全成功，刷新后看到 3 条还是待审核；</li>
+<li>用户重试，可能把已通过的又驳回一次。</li>
+</ul>
+<p>批量写操作要么全成，要么明确告诉调用方「状态变了，刷新重来」。配合 <code>Idempotency-Key</code>，重试也不会重复写审计。</p>
+<h2 id="4-worker-重跑：先清场，再提交"><a href="#4-worker-重跑：先清场，再提交" class="headerlink" title="4. worker 重跑：先清场，再提交"></a>4. worker 重跑：先清场，再提交</h2><p>清洗任务可能因为进程崩溃、租约过期而重跑。重跑不能把条目插两遍。</p>
+<p>worker 的做法是：</p>
+<ol>
+<li>锁批次行；</li>
+<li>清空上一轮条目与来源状态；</li>
+<li>重新解析、拆条、打分；</li>
+<li>条目、来源状态、批次状态在同一个事务里提交。</li>
+</ol>
+<p>如果上一轮其实已经提交、只是没来得及标记任务成功，就直接收尾：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (repository.itemCount(batchId) &gt; <span class="number">0</span>) &#123;</span><br><span class="line">  jobs.succeed(job.id(), job.leaseToken());</span><br><span class="line">  <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这个判断放在 <code>process</code> 和 <code>commit</code> 两处：前者避免无谓重算，后者在事务内再防一次并发/重放。单条清洗任务最多重试 3 次，租约 300 秒，避免一个坏批次无限占着 worker。</p>
+<h2 id="5-模型打分失败开放，但必须可见"><a href="#5-模型打分失败开放，但必须可见" class="headerlink" title="5. 模型打分失败开放，但必须可见"></a>5. 模型打分失败开放，但必须可见</h2><p>清洗条目有一个 0–100 的质量分：规则分五维各 20 分，模型分再由默认网关打一次。模型不可用时：</p>
+<ul>
+<li>单条回退规则分，<code>score_state=UNAVAILABLE</code>，理由写进 <code>score_detail</code>；</li>
+<li>没配置模型时整批只出规则分，不阻塞审核；</li>
+<li>总分仍按 <code>0.4×规则 + 0.6×模型</code> 计算，模型缺失时等于规则分。</li>
+</ul>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">static</span> <span class="keyword">int</span> <span class="title">weighted</span><span class="params">(<span class="keyword">int</span> ruleScore, <span class="keyword">int</span> modelScore)</span> </span>&#123;</span><br><span class="line">  <span class="keyword">return</span> (<span class="keyword">int</span>) Math.round(ruleScore * RULE_WEIGHT + modelScore * MODEL_WEIGHT);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这里的原则和问答判定相反：<strong>清洗打分是辅助信号，不是放行门禁。</strong> 模型挂了不应该让管理员无法审核；但界面必须明确标出「仅规则分」或「模型打分失败」，不能把回退分伪装成模型分。</p>
+<h2 id="6-前端两个小坑"><a href="#6-前端两个小坑" class="headerlink" title="6. 前端两个小坑"></a>6. 前端两个小坑</h2><p><strong>多选只对当前页有效。</strong> 翻页或改筛选就清空选择，避免对看不见的条目执行批量操作；表头 checkbox 支持半选。</p>
+<p><strong>批次轮询只刷一行。</strong> 上传后用 2 秒间隔、60 秒预算原地替换批次行，完成后再刷新草稿箱与待审数量；组件卸载即取消，避免离开页面后还在打接口。</p>
+<p>还有一个真实的默认值 bug：行内流转时没有勾选任何条目，最初用页面勾选集推断批次名，结果取到兜底文案。后来改成从「正在流转的条目」反查所属批次，并补了断言。<strong>默认值要从操作对象推导，不要从页面状态猜。</strong></p>
+<h2 id="自检清单"><a href="#自检清单" class="headerlink" title="自检清单"></a>自检清单</h2><ul>
+<li><input disabled="" type="checkbox"> 压缩包是否先落临时文件再读中心目录？流式解包能否可靠拿到压缩比？</li>
+<li><input disabled="" type="checkbox"> 路径穿越、绝对路径、盘符、超量条目、超大条目、异常压缩比是否整包拒绝？</li>
+<li><input disabled="" type="checkbox"> 加密/损坏压缩包是否明确拒绝，而不是静默跳过？</li>
+<li><input disabled="" type="checkbox"> 生成文档的 <code>scan_state</code> 是否与解析 worker 的跳过条件兼容？</li>
+<li><input disabled="" type="checkbox"> 批量审核是否「全部成功或 409 回滚」，而不是部分通过？</li>
+<li><input disabled="" type="checkbox"> worker 重跑是否先清场？已提交的批次是否会重复插入？</li>
+<li><input disabled="" type="checkbox"> 模型打分失败是否回退规则分并标注 <code>UNAVAILABLE</code>？</li>
+<li><input disabled="" type="checkbox"> 前端多选是否只对当前页有效？轮询是否在卸载时取消？</li>
+<li><input disabled="" type="checkbox"> 默认文档名是否从条目所属批次推导，而不是页面勾选集？</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>数据清洗不是「让 AI 把脏数据洗一遍」，而是一段<strong>可审计的预处理</strong>：每个条目能追溯到来源文件、每条分数能解释、每次审核有记录、流转后还能回到发布链路。</p>
+<p>模型可以帮忙打分，但最终放行的是人。</p>
+<blockquote>
+<p>系列其他篇见 <a href="/web-blog/knowledge-base/">系列索引</a>。</p>
+</blockquote>
+</div>
+    <section class="article-share" aria-label="分享文章" data-od-id="article-share">
+      <p>如果觉得有用，欢迎转发。</p>
+      <button type="button" id="article-share-button" data-od-id="share-button">复制文章链接</button>
+      <span class="article-share-status" role="status" id="article-share-status"></span>
+    </section>
+    <script>
+      (() => {
+        const button = document.getElementById('article-share-button');
+        const status = document.getElementById('article-share-status');
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            status.textContent = '文章链接已复制';
+          } catch {
+            status.textContent = '无法自动复制，请从地址栏复制文章链接';
+          }
+        });
+      })();
+    </script>
+    
+      <footer class="post-tags" aria-label="文章标签">
+        <a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E5%90%8E%E7%AB%AF/">后端</a><a href="/web-blog/tags/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/">工程实践</a><a href="/web-blog/tags/%E6%95%B0%E6%8D%AE%E6%B8%85%E6%B4%97/">数据清洗</a>
+      </footer>
+    
+    <nav class="post-navigation" aria-label="文章导航">
+      
+      <a class="next" href="/web-blog/2026/11/30/07-withdrawal-and-history/"><span>下一篇</span><b>撤回一份文档后，历史回答该不该消失？</b></a>
+    </nav>
+  </article>
+  <aside class="post-rail" aria-label="文章信息">
+    <p class="section-label">相关信息</p>
+    <div><strong>专题</strong><a href="/web-blog/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a></div>
+    <div><strong>标签</strong><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E5%90%8E%E7%AB%AF/">后端</a><a href="/web-blog/tags/%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5/">工程实践</a><a href="/web-blog/tags/%E6%95%B0%E6%8D%AE%E6%B8%85%E6%B4%97/">数据清洗</a></div>
+  </aside>
+</main>
+
+
+    <footer class="shell footer">
+      <span>2021 - 2026 &copy; LC</span>
+      <span>真实项目的研究记录</span>
+      <a href="/web-blog/atom.xml">RSS</a>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" data-search-url="/web-blog/search.xml">
+      <div class="search-dialog__bar">
+        <label for="site-search">搜索笔记</label>
+        <button class="dialog-close" aria-label="关闭搜索" type="button">关闭</button>
+      </div>
+      <input id="site-search" type="search" autocomplete="off" placeholder="输入文章标题、主题或关键词" />
+      <div class="search-results" aria-live="polite"></div>
+    </dialog>
+
+    <script src="/web-blog/js/site.js"></script>
+  </body>
+</html>

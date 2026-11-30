@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="模型不写引用时回填全部证据；判定与生成输入不一致；判定失败默认放行。一次 RAG 引用可信度的复盘。" />
+    <title>你的引用可能是假的：RAG 里几处「贴心兜底」如何静默失效 | 前端技术笔记</title>
+    <link rel="alternate" href="/web-blog/atom.xml" title="前端技术笔记" type="application/atom+xml" />
+    <link rel="stylesheet" href="/web-blog/css/main.css" />
+  <meta name="generator" content="Hexo 5.4.0"></head>
+  <body>
+    <header class="site-header shell">
+      <a class="wordmark" href="/web-blog/" aria-label="前端技术笔记 首页">LC <span>/</span> NOTES</a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="/web-blog/">笔记</a>
+        <a href="/web-blog/categories/">专题</a>
+        <a href="/web-blog/knowledge-base/">系列</a>
+        <a href="/web-blog/about/">关于</a>
+        <a href="/web-blog/archives/">归档</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="打开菜单" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <button class="search-button" aria-controls="search-dialog" aria-label="搜索文章" type="button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    
+<main class="shell post-shell magazine-post" data-od-id="article-layout">
+  <aside class="post-toc" aria-label="文章目录">
+    <p class="section-label">本文目录</p>
+    <ol class="toc-list"><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA"><span class="toc-list-text">先说结论</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E4%B8%80%EF%BC%9A%E6%A8%A1%E5%9E%8B%E6%B2%A1%E5%86%99%E5%BC%95%E7%94%A8%EF%BC%8C%E4%BB%A3%E7%A0%81%E6%9B%BF%E5%AE%83%E3%80%8C%E8%A1%A5%E5%85%A8%E3%80%8D"><span class="toc-list-text">坑一：模型没写引用，代码替它「补全」</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E4%BA%8C%EF%BC%9A%E5%88%A4%E5%AE%9A%E5%92%8C%E7%94%9F%E6%88%90%EF%BC%8C%E7%9C%8B%E7%9A%84%E4%B8%8D%E6%98%AF%E5%90%8C%E4%B8%80%E6%89%B9%E8%AF%81%E6%8D%AE"><span class="toc-list-text">坑二：判定和生成，看的不是同一批证据</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E4%B8%89%EF%BC%9A%E5%88%A4%E5%AE%9A%E5%A4%B1%E8%B4%A5%E5%B0%B1%E6%94%BE%E8%A1%8C%EF%BC%8C%E6%98%AF%E4%BA%A7%E5%93%81%E5%86%B3%E7%AD%96"><span class="toc-list-text">坑三：判定失败就放行，是产品决策</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E5%9D%91%E5%9B%9B%EF%BC%88%E9%99%84%E5%B8%A6%EF%BC%89%EF%BC%9A%E6%AD%A3%E6%96%87%E5%86%99-1-%E3%80%81-18-%EF%BC%8C%E5%88%97%E8%A1%A8%E5%8F%AA%E6%9C%89-1-%E5%88%B0-9"><span class="toc-list-text">坑四（附带）：正文写 [1]、[18]，列表只有 1 到 9</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E8%BF%98%E6%B2%A1%E4%BF%AE%E5%AE%8C%E7%9A%84%E5%9D%91%EF%BC%9A%E6%92%A4%E5%9B%9E%E4%B8%80%E4%BB%BD%E6%B2%A1%E8%A2%AB%E5%BC%95%E7%94%A8%E7%9A%84%E6%96%87%E6%A1%A3%EF%BC%8C%E6%95%B4%E6%AE%B5%E5%9B%9E%E7%AD%94%E6%B6%88%E5%A4%B1"><span class="toc-list-text">还没修完的坑：撤回一份没被引用的文档，整段回答消失</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E4%B8%8A%E7%BA%BF%E5%89%8D%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95"><span class="toc-list-text">上线前自检清单</span></a></li><li class="toc-list-item toc-list-level-2"><a class="toc-list-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-list-text">最后</span></a></li></ol>
+  </aside>
+  <article class="post-content" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+    <header class="post-header">
+      <p class="section-label">知识库</p>
+      <h1 itemprop="headline">你的引用可能是假的：RAG 里几处「贴心兜底」如何静默失效</h1>
+      <div class="metadata"><span>2026-11-30</span><span>4 分钟阅读</span><span>更新于 2026-11-30</span></div>
+      <p class="post-lede">模型不写引用时回填全部证据；判定与生成输入不一致；判定失败默认放行。一次 RAG 引用可信度的复盘。</p>
+    </header>
+    <div class="prose" itemprop="articleBody" data-od-id="article-content"><blockquote>
+<p>「不报错的坑」系列第 1 篇。项目背景：面向企业知识空间的政策问答系统，文档审核发布后才可检索，回答逐段标注依据。这里写的不是崩溃，而是页面正常、接口 200、实际已经错了的问题。</p>
+</blockquote>
+<h2 id="先说结论"><a href="#先说结论" class="headerlink" title="先说结论"></a>先说结论</h2><p>企业知识库的卖点是「回答有依据、引用可核对」。但代码评审里发现的几处兜底，任何一处都能让这个承诺静默失效：</p>
+<ol>
+<li>模型没写引用时，代码把全部证据回填成引用；</li>
+<li>判定看 8 条 × 600 字，生成看 20 条 × 4000 字；</li>
+<li>判定服务不可用时默认放行。</li>
+</ol>
+<p>它们共同的特征是：不报错、不告警，页面反而更「完整」。只有逐条核对，才会发现引用和正文对不上。</p>
+<p><img src="/web-blog/images/knowledge-base/evidence-vs-citation.png" alt="引用与证据依赖"></p>
+<p>图：模型看过的证据和页面上的引用不是一回事；撤回 B 时，整段屏蔽。</p>
+<h2 id="坑一：模型没写引用，代码替它「补全」"><a href="#坑一：模型没写引用，代码替它「补全」" class="headerlink" title="坑一：模型没写引用，代码替它「补全」"></a>坑一：模型没写引用，代码替它「补全」</h2><p>我们做的是政策问答：回答必须逐段标注来源，引用能点回原文。评审时看到一段回答，正文一个 <code>[n]</code> 都没有，引用列表却整整齐齐排了一长串。</p>
+<p>原因在解析函数里：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">static</span> List&lt;Integer&gt; <span class="title">parseCitations</span><span class="params">(String text, <span class="keyword">int</span> evidenceSize)</span> </span>&#123;</span><br><span class="line">  <span class="comment">// ... 扫描正文里的 [n]</span></span><br><span class="line">  <span class="keyword">if</span> (ordered.isEmpty()) &#123;</span><br><span class="line">    <span class="comment">// 改之前：返回 0..evidenceSize-1，把全部证据都当成引用</span></span><br><span class="line">    <span class="keyword">return</span> IntStream.range(<span class="number">0</span>, evidenceSize).boxed().toList();</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">return</span> List.copyOf(ordered.keySet());</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>当时的想法很「合理」：模型可能只是忘了标注，证据都给它了，列出来总比空着好。实际效果是：</p>
+<ul>
+<li>模型可能只用了第 3 条，页面却把全部候选都标成引用；</li>
+<li><code>paragraphKind</code> 也拿全部候选判断冲突与失效，正常回答被误标成 <code>CONFLICT</code> 或 <code>EXPIRED</code>；</li>
+<li>用户点开每一条引用，都能打开原文，看起来更可信了——但「这条回答用了它」是假的。</li>
+</ul>
+<p>这是最危险的一类 bug：<strong>它让校验界面变得更完整，从而更难被发现</strong>。</p>
+<p>修复不复杂，难的是承认「空引用」是合法状态：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (ordered.isEmpty()) &#123;</span><br><span class="line">  <span class="comment">// 模型没有标注任何引用时不能把全部证据都当成引用：那会让「引用可核对」静默失真。</span></span><br><span class="line">  <span class="keyword">return</span> List.of();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>配套三件事：</p>
+<ol>
+<li><code>paragraphKind</code> 只按「被引用」的证据判断，空引用按 <code>ANSWER</code> 处理；</li>
+<li>落库时记 <code>aiqa.answer.uncited</code> 指标，日志带 <code>questionId</code> 与证据条数；</li>
+<li>前端在无引用段落底部显示「本条答案未标注来源，请结合原文核对」，但不给 <code>NO_EVIDENCE</code> 段落加这句。</li>
+</ol>
+<p>单测叫 <code>answerWithoutCitationMarkersDoesNotBackfillEveryEvidence</code>，名字很长，但把契约写死了。</p>
+<h2 id="坑二：判定和生成，看的不是同一批证据"><a href="#坑二：判定和生成，看的不是同一批证据" class="headerlink" title="坑二：判定和生成，看的不是同一批证据"></a>坑二：判定和生成，看的不是同一批证据</h2><p>第二个问题更隐蔽。相关性判定器拿的是「前 8 条、每条 600 字」；生成拿的是「全部 20 条、每块最多 4000 字」。</p>
+<p>两个方向都会错：</p>
+<ul>
+<li>依据在第 700 字：判定看不到，直接判「不足」，这是误拒；</li>
+<li>20 条里混进无关长文：生成被稀释，这是误放；</li>
+<li>最坏情况 20 × 4000 = 8 万字进上下文，成本和「中间遗忘」都不可控。</li>
+</ul>
+<p>修复原则只有一句：<strong>判定、生成、落库必须用同一个 <code>selectEvidence()</code> 的返回值</strong>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">private</span> List&lt;EvidenceCandidate&gt; <span class="title">selectEvidence</span><span class="params">(List&lt;EvidenceCandidate&gt; ordered)</span> </span>&#123;</span><br><span class="line">  <span class="keyword">return</span> ordered.stream()</span><br><span class="line">      .limit(evidenceMaxCount)      <span class="comment">// 默认 10</span></span><br><span class="line">      .map(<span class="keyword">this</span>::truncateEvidence)  <span class="comment">// 默认 800 字</span></span><br><span class="line">      .toList();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>ModelRelevanceJudge</code> 的条数和截断长度改成读同一组配置，不再各写各的常量。候选上限从 20 提到 24，因为块变小后需要更多候选覆盖复合问题。</p>
+<p>这里有个容易忽略的配套动作：切块从 4000 改成 800（重叠 120）后，<strong>必须重索引</strong>。旧块还在库里，新问题会同时召回新旧两种切法。重索引是先删后插的单事务，期间该空间检索为空，要放维护窗口。历史引用不受影响，因为 <code>model_call_evidence</code> 存的是冻结文本副本。</p>
+<h2 id="坑三：判定失败就放行，是产品决策"><a href="#坑三：判定失败就放行，是产品决策" class="headerlink" title="坑三：判定失败就放行，是产品决策"></a>坑三：判定失败就放行，是产品决策</h2><p>原实现里，网关超时、HTTP 非 2xx、JSON 解析失败，一律 fail-open：继续回答。</p>
+<p>在一般聊天场景这很合理，可用性优先。但政策问答不是：网关抖一下，用户可能拿到一段「看起来有依据」的编造内容。我们把它改成默认 closed，并区分两种空回答：</p>
+<ul>
+<li>判定真的执行了、结论是不足 → 「当前可访问且已发布的资料中没有能够支持回答的内容。」</li>
+<li>判定没跑成 → 「暂时无法确认回答依据，请稍后重试。」</li>
+</ul>
+<p>代码里就是一个配置分支：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">private</span> Verdict <span class="title">unavailable</span><span class="params">(String reason)</span> </span>&#123;</span><br><span class="line">  <span class="keyword">if</span> (<span class="string">&quot;open&quot;</span>.equals(failureMode)) &#123;</span><br><span class="line">    <span class="keyword">return</span> Verdict.unavailable(reason);</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">return</span> <span class="keyword">new</span> Verdict(<span class="keyword">false</span>, <span class="keyword">false</span>, reason, <span class="keyword">null</span>, <span class="keyword">null</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>代价要提前说清楚：closed 会增加拒答率，网关不稳时用户会频繁看到「暂时无法确认」。所以必须配 <code>aiqa.relevance.unavailable</code> 指标和告警；没有告警的 closed 只是把故障从「错误答案」换成「大量拒答」，并没有消失。</p>
+<h2 id="坑四（附带）：正文写-1-、-18-，列表只有-1-到-9"><a href="#坑四（附带）：正文写-1-、-18-，列表只有-1-到-9" class="headerlink" title="坑四（附带）：正文写 [1]、[18]，列表只有 1 到 9"></a>坑四（附带）：正文写 <code>[1]</code>、<code>[18]</code>，列表只有 1 到 9</h2><p>这个问题是真实用户提问暴露的。回答正文标注 <code>[1]</code>、<code>[18]</code>，引用列表却按数组下标重新编号 1..9：列表里的 1 号文档并不是正文的 <code>[1]</code>，<code>[18]</code> 在 9 条列表里根本找不到。</p>
+<p>根因很朴素：引用查询按 <code>citation.id</code>（UUID）排序，前端用 <code>index + 1</code> 当编号；正文编号来自证据序号 <code>evidence_ordinal + 1</code>。两套编号各算各的。</p>
+<p>修复是把编号变成持久化字段，而不是展示层推断：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> c.evidence_ordinal <span class="operator">+</span> <span class="number">1</span> <span class="keyword">AS</span> marker, ...</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> p.ordinal, c.evidence_ordinal</span><br></pre></td></tr></table></figure>
+
+<p><code>CitationView</code> 增加 <code>marker</code>，前端直接显示 <code>citation.marker</code>。验证时同一个问题的正文编号是 <code>[1,6,18,5,4,2,5,8,8,7,3]</code>，列表 marker 为 <code>1,2,3,4,5,6,7,8,18</code>，一一对应。</p>
+<p>教训：<strong>引用的身份是证据序号，不是列表下标</strong>。任何「渲染时再编个号」的实现，都会在排序、过滤、分页后错位。</p>
+<h2 id="还没修完的坑：撤回一份没被引用的文档，整段回答消失"><a href="#还没修完的坑：撤回一份没被引用的文档，整段回答消失" class="headerlink" title="还没修完的坑：撤回一份没被引用的文档，整段回答消失"></a>还没修完的坑：撤回一份没被引用的文档，整段回答消失</h2><p>这条要诚实写：方案里定了，代码还没改。这也是这个项目最特有的部分：发布快照、撤回水位、授权校验三件事叠在一起，才会出现「文档撤回了，但历史回答该不该消失」这种问题。</p>
+<p>现在的历史屏蔽 SQL 用 <code>paragraph_evidence</code> 的全部证据判断：任一来源失权，整段隐藏。但一段回答通常只引用 2–3 条，其余 7–8 条是候选陪跑。结果就是「撤回一份无关文档，整段回答消失」。</p>
+<p>正确做法是只检查被 <code>citation</code> 引用的证据；没有 citation 的旧数据回退到全部证据，保守处理。改动不大，但需要补两个集成用例：撤回未被引用的文档，段落仍 <code>VISIBLE</code>；撤回被引用的文档，段落 <code>MASKED</code>。</p>
+<h2 id="上线前自检清单"><a href="#上线前自检清单" class="headerlink" title="上线前自检清单"></a>上线前自检清单</h2><ul>
+<li><input disabled="" type="checkbox"> 模型一个 <code>[n]</code> 都不写时，<code>citation</code> 表是否为 0 行？</li>
+<li><input disabled="" type="checkbox"> 判定器、生成器、<code>model_call_evidence</code> 落库是否用同一批证据？用替身记录入参断言。</li>
+<li><input disabled="" type="checkbox"> 判定失败的策略是否显式配置？两种空回答文案是否可区分？</li>
+<li><input disabled="" type="checkbox"> 正文编号是否来自持久化 <code>marker</code>，而不是列表下标？</li>
+<li><input disabled="" type="checkbox"> 历史屏蔽是否只按被引用证据？旧数据是否有保守回退？</li>
+<li><input disabled="" type="checkbox"> 是否有 <code>uncited</code>、<code>relevance.unavailable</code> 指标和告警？</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>引用不是页面装饰，是审计契约。所有「帮模型补全」的默认值，都值得问一句：补的是事实，还是补的是「看起来完整」。</p>
+<blockquote>
+<p>系列其他篇见 <a href="/web-blog/knowledge-base/">系列索引</a>。</p>
+</blockquote>
+</div>
+    <section class="article-share" aria-label="分享文章" data-od-id="article-share">
+      <p>如果觉得有用，欢迎转发。</p>
+      <button type="button" id="article-share-button" data-od-id="share-button">复制文章链接</button>
+      <span class="article-share-status" role="status" id="article-share-status"></span>
+    </section>
+    <script>
+      (() => {
+        const button = document.getElementById('article-share-button');
+        const status = document.getElementById('article-share-status');
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            status.textContent = '文章链接已复制';
+          } catch {
+            status.textContent = '无法自动复制，请从地址栏复制文章链接';
+          }
+        });
+      })();
+    </script>
+    
+      <footer class="post-tags" aria-label="文章标签">
+        <a href="/web-blog/tags/RAG/">RAG</a><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a><a href="/web-blog/tags/%E5%BC%95%E7%94%A8/">引用</a>
+      </footer>
+    
+    <nav class="post-navigation" aria-label="文章导航">
+      <a href="/web-blog/2026/11/30/02-vector-recall-2000/"><span>上一篇</span><b>向量召回扫了 2000 块，但候选不是按相关度选的</b></a>
+      <a class="next" href="/web-blog/2026/11/18/dsh-bot%E5%9B%A2%E9%98%9F%E5%AE%9E%E8%B7%B5%E8%AE%B0%E5%BD%95/"><span>下一篇</span><b>付不起 Grok Bot 的订阅，我自己搭了一个：ds-bot 替代方案实录</b></a>
+    </nav>
+  </article>
+  <aside class="post-rail" aria-label="文章信息">
+    <p class="section-label">相关信息</p>
+    <div><strong>专题</strong><a href="/web-blog/categories/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a></div>
+    <div><strong>标签</strong><a href="/web-blog/tags/RAG/">RAG</a><a href="/web-blog/tags/%E4%B8%8D%E6%8A%A5%E9%94%99%E7%9A%84%E5%9D%91/">不报错的坑</a><a href="/web-blog/tags/%E7%9F%A5%E8%AF%86%E5%BA%93/">知识库</a><a href="/web-blog/tags/%E5%BC%95%E7%94%A8/">引用</a></div>
+  </aside>
+</main>
+
+
+    <footer class="shell footer">
+      <span>2021 - 2026 &copy; LC</span>
+      <span>真实项目的研究记录</span>
+      <a href="/web-blog/atom.xml">RSS</a>
+    </footer>
+
+    <dialog class="search-dialog" id="search-dialog" data-search-url="/web-blog/search.xml">
+      <div class="search-dialog__bar">
+        <label for="site-search">搜索笔记</label>
+        <button class="dialog-close" aria-label="关闭搜索" type="button">关闭</button>
+      </div>
+      <input id="site-search" type="search" autocomplete="off" placeholder="输入文章标题、主题或关键词" />
+      <div class="search-results" aria-live="polite"></div>
+    </dialog>
+
+    <script src="/web-blog/js/site.js"></script>
+  </body>
+</html>
