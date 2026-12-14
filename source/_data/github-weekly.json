@@ -1,112 +1,112 @@
 {
   "schemaVersion": 1,
-  "week": "2026-W50",
-  "generatedAt": "2026-12-07T04:24:33.710Z",
+  "week": "2026-W51",
+  "generatedAt": "2026-12-14T10:54:59.292Z",
   "period": {
-    "start": "2026-11-30",
-    "end": "2026-12-07"
+    "start": "2026-12-07",
+    "end": "2026-12-14"
   },
-  "sourceUrl": "https://github.com/search?q=created%3A%3E%3D2026-11-30+fork%3Afalse+archived%3Afalse&type=repositories&s=stars&o=desc",
+  "sourceUrl": "https://github.com/search?q=created%3A%3E%3D2026-12-07+fork%3Afalse+archived%3Afalse&type=repositories&s=stars&o=desc",
   "repositories": [
     {
       "rank": 1,
-      "fullName": "wrong-nebula/forma",
-      "url": "https://github.com/wrong-nebula/forma",
-      "stars": 11494,
-      "language": "Rust",
-      "description": "A 1.2 MB pure-Rust rewrite of headless Blender built for AI agents — 3D B-rep modeling engine, CLI, and MCP server",
-      "createdAt": "2026-12-02",
+      "fullName": "tiann/iDroid",
+      "url": "https://github.com/tiann/iDroid",
+      "stars": 12280,
+      "language": "C++",
+      "description": "Open an app. You're in iOS.",
+      "createdAt": "2026-12-09",
       "license": "GPL-3.0"
     },
     {
       "rank": 2,
-      "fullName": "larpcity/larp",
-      "url": "https://github.com/larpcity/larp",
-      "stars": 6385,
-      "language": "HLSL",
-      "description": "larp (CNF Build) - GPL-3.0-or-later Xbox Series to Windows D3D12 compatibility layer source (commit 1c2a608). No game files, code, or assets.",
-      "createdAt": "2026-12-05",
-      "license": "GPL-3.0"
+      "fullName": "51bodila/all-uncensored-ai",
+      "url": "https://github.com/51bodila/all-uncensored-ai",
+      "stars": 6481,
+      "language": "Python",
+      "description": "Your own uncensored AI on your computer or phone. One command checks your device, picks the best ranked model, installs and tunes it in Ollama. Free, offline, private.",
+      "createdAt": "2026-12-10",
+      "license": "MIT"
     },
     {
       "rank": 3,
-      "fullName": "mxhm11cr/WSM",
-      "url": "https://github.com/mxhm11cr/WSM",
-      "stars": 4557,
-      "language": "C++",
-      "description": "Run macOS applications on your Windows desktop, with a background runtime and integrated app windows.",
-      "createdAt": "2026-12-02",
-      "license": "Apache-2.0"
+      "fullName": "RitOnchain/awesome-claude-trading",
+      "url": "https://github.com/RitOnchain/awesome-claude-trading",
+      "stars": 4543,
+      "language": "Python",
+      "description": "Curated list of awesome Claude trading resources.",
+      "createdAt": "2026-12-08",
+      "license": "NOASSERTION"
     },
     {
       "rank": 4,
-      "fullName": "openai/mcpfs",
-      "url": "https://github.com/openai/mcpfs",
-      "stars": 2630,
-      "language": "Rust",
-      "description": "MCP Filesystem Tools",
-      "createdAt": "2026-12-01",
-      "license": "Apache-2.0"
+      "fullName": "51bodila/quant-trading-math",
+      "url": "https://github.com/51bodila/quant-trading-math",
+      "stars": 3850,
+      "language": "Python",
+      "description": "The math behind quant trading bots: 10 levels, 50 formulas, 148 tested Python functions for any trading system. Interview questions included.",
+      "createdAt": "2026-12-09",
+      "license": "MIT"
     },
     {
       "rank": 5,
-      "fullName": "ibelick/skills",
-      "url": "https://github.com/ibelick/skills",
-      "stars": 1910,
-      "language": "Markdown",
-      "description": "Making things with agents.",
-      "createdAt": "2026-11-30",
+      "fullName": "anshpay/simbox",
+      "url": "https://github.com/anshpay/simbox",
+      "stars": 3257,
+      "language": "Python",
+      "description": "Run Apple's ecosystem at near-native speed on Linux, zero-VM iOS/iPadOS/watchOS/tvOS 27.2 simulators, Mac-free SwiftUI/XCTest dev, and 316ms instant-wake macOS KVM.",
+      "createdAt": "2026-12-08",
       "license": "MIT"
     },
     {
       "rank": 6,
-      "fullName": "luka0x12/Lyra",
-      "url": "https://github.com/luka0x12/Lyra",
-      "stars": 1739,
-      "language": "Python",
-      "description": "A 326M-parameter decoder-only Transformer trained from scratch on 6.4B tokens using a single RTX 3060 Ti. Includes the full pretraining, SFT, and inference pipeline.",
-      "createdAt": "2026-12-02",
-      "license": "Apache-2.0"
+      "fullName": "Misakago/banana-live2d-studio",
+      "url": "https://github.com/Misakago/banana-live2d-studio",
+      "stars": 3180,
+      "language": "TypeScript",
+      "description": "Banana Live2D Studio · Open-source WebGL2 avatar studio with local face tracking, physics, character packs and creation tools.",
+      "createdAt": "2026-12-09",
+      "license": "AGPL-3.0"
     },
     {
       "rank": 7,
-      "fullName": "okimesem1983/blender-ai-mcp-addon",
-      "url": "https://github.com/okimesem1983/blender-ai-mcp-addon",
-      "stars": 1579,
+      "fullName": "QwenLM/Qwen-SVG",
+      "url": "https://github.com/QwenLM/Qwen-SVG",
+      "stars": 3175,
       "language": "未标注",
-      "description": "AI assistant and MCP server for Blender: visual chat, scene tools, multi-agent workflows. Works with ChatGPT/GPT, Claude, Gemini, Ollama, OpenCode. Blender AI addon, copilot for 3D",
-      "createdAt": "2026-12-04",
-      "license": "MIT"
+      "description": "仓库未提供简介。",
+      "createdAt": "2026-12-08",
+      "license": null
     },
     {
       "rank": 8,
-      "fullName": "Futureppo/fuck_baidunetdisk",
-      "url": "https://github.com/Futureppo/fuck_baidunetdisk",
-      "stars": 1309,
-      "language": "Go",
-      "description": "去你妈的限速，百度网盘不限速下载！",
-      "createdAt": "2026-11-30",
-      "license": "NOASSERTION"
+      "fullName": "sai2fast/zword",
+      "url": "https://github.com/sai2fast/zword",
+      "stars": 2888,
+      "language": "Rust",
+      "description": "The reverse engineering engine built for AI agents. Decompile whole binaries in seconds; every answer is backed by the original bytes.",
+      "createdAt": "2026-12-07",
+      "license": "Apache-2.0"
     },
     {
       "rank": 9,
-      "fullName": "paipiange/uncensored-nsfw-ai-zh",
-      "url": "https://github.com/paipiange/uncensored-nsfw-ai-zh",
-      "stars": 1295,
-      "language": "HTML",
-      "description": "无审查 NSFW AI 图像与视频工具导航（简体中文汉化版，含 54 款工具与 8 款精选模型教程，18+）",
-      "createdAt": "2026-12-01",
-      "license": "MIT"
+      "fullName": "RitOnchain/awesome-free-ai-apis",
+      "url": "https://github.com/RitOnchain/awesome-free-ai-apis",
+      "stars": 2792,
+      "language": "Python",
+      "description": "Curated factory of every free AI API : 89 verified providers, 458 free models & upto 200,000 free requests a month.",
+      "createdAt": "2026-12-10",
+      "license": "NOASSERTION"
     },
     {
       "rank": 10,
-      "fullName": "EchoStretch/kstuff-ng",
-      "url": "https://github.com/EchoStretch/kstuff-ng",
-      "stars": 1216,
-      "language": "C",
-      "description": "仓库未提供简介。",
-      "createdAt": "2026-11-30",
-      "license": "GPL-3.0"
+      "fullName": "ACE-Music/ACE-Music-V1-Flash",
+      "url": "https://github.com/ACE-Music/ACE-Music-V1-Flash",
+      "stars": 2212,
+      "language": "Python",
+      "description": "ACE Music V1 Flash: text to whole songs on your own computer, streamed faster than they play. A looped 2B language model, a DiT and an audio decoder for MLX, PyTorch/vLLM and C++.",
+      "createdAt": "2026-12-11",
+      "license": "Apache-2.0"
     }
   ]
 }
